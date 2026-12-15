@@ -487,7 +487,6 @@ const bufferSize = new THREE.Vector2();
 const state = { step: 0, explode: 0, targetExplode: 0, playing: true, focus: [], cut: false, ghost: true, air: [], water: false, pace: 1, setC: AC.setC };
 const room = createRoom();
 const shown = { run: 1, fans: 0, angle: 0, water: 0 };
-let camGoal = null;
 const story = createStoryUI({
   story: AC_STORY, state,
   onStep: s => {
@@ -495,8 +494,7 @@ const story = createStoryUI({
     state.air = s.air; state.water = !!s.water; state.pace = s.pace ?? 1;
     // The thermostat step starts just above the setting, so the compressor stops soon.
     if (s.pace) room.T = Math.min(room.T, state.setC + AC.band - 0.2);
-    const v = VIEWS[s.view]; camGoal = { ...v, target: new THREE.Vector3(...v.target) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    const v = VIEWS[s.view]; stage.flyTo({ ...v, target: new THREE.Vector3(...v.target) });
   },
 });
 bindRange('set', v => { state.setC = v; showRange(document.getElementById('set'), `${v}°C`); });
@@ -566,12 +564,6 @@ function playSounds(dt) {
 let lcdShown = '', readoutIn = 0;
 startLoop(stage, (dt, now) => {
   update(state, focusStyle, reduced ? 1 : 0.09, dt);
-  if (camGoal) { // ease to the step's view once; after that the reader's own zoom wins
-    const k = reduced ? 1 : Math.min(1, dt * 2.5);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.05 && Math.abs(camGoal.theta - cam.theta) < 0.005 && cam.target.distanceTo(camGoal.target) < 0.02) camGoal = null;
-  }
 
   // The thermostat, then the compressor and fans easing toward what it asks for.
   if (state.playing) stepRoom(room, dt * state.pace, state.setC);

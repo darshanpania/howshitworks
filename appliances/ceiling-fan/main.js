@@ -220,7 +220,7 @@ startLoop(stage, dt => {
   wind.set(0.22 * run * (0.75 + 0.25 * Math.sin(state.angle * 3)), 250 + 650 * run);
   // air
   const targetOp = state.airOn ? 0.85 * Math.min(1, spin / 4) : 0;
-  if (air.fade(targetOp, 0.05)){
+  if (air.fade(targetOp, Math.min(1, dt * 3))){
     air.seeds.forEach((s, i) => {
       s.u = (s.u + dt * s.s * spin * 0.02) % 1;
       const [r, y] = airPath(s.u, s.j);

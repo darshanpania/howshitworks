@@ -6,6 +6,7 @@ import { createFraming } from '../../src/engine/framing.js';
 import { createStoryUI, bindRange, showRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe, roundedRect, extrudeUp } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
 import { softDot, speckleTexture, heatColor, createParticles } from '../../src/kit/effects.js';
@@ -487,7 +488,7 @@ startLoop(stage, (dt, now) => {
     steam.seeds.forEach((p, i) => {
       p.t = (p.t + dt * p.s * 0.45 * move) % 1;
       const r = p.r + p.t * 0.25, a = p.a + p.t * 2;
-      steam.place(i, Math.cos(a) * r, foodY + BASKET.bottom + 0.35 + p.t * 1.5, Math.sin(a) * r);
+      steam.place(i, Math.cos(a) * r, foodY + BASKET.bottom + 0.35 + p.t * 1.5, Math.sin(a) * r, life(p.t, 0.2, 0.4));
     });
     steam.commit();
   }
@@ -497,7 +498,7 @@ startLoop(stage, (dt, now) => {
     if (!cloud.fade(level * venting, Math.min(1, dt * 3))) return;
     cloud.seeds.forEach((p, i) => {
       p.u = (p.u + dt * p.s * speed * flow * move) % 1;
-      pointAt(p.path, p.u, at3); cloud.place(i, at3[0], at3[1], at3[2]);
+      pointAt(p.path, p.u, at3); cloud.place(i, at3[0], at3[1], at3[2], life(p.u, 0.1, 0.25));
     });
     cloud.commit();
   });

@@ -9,6 +9,7 @@ import { createFraming } from '../../src/engine/framing.js';
 import { createStoryUI, bindRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { TOASTER_STORY, TOASTER_ALIASES as ALIAS } from './story.js';
 import { partOpacity } from './visual-state.js';
 import { TOASTER_LAYOUT } from './layout.js';
@@ -287,7 +288,7 @@ startLoop(stage, (dt, now) => {
     const topY = BODY.top + parts.shell.group.position.y;
     steam.seeds.forEach((p, i) => {
       if (state.playing) p.t = (p.t + dt * p.s * 0.35) % 1;
-      steam.place(i, parts.bread.group.position.x + p.x + Math.sin(p.t * 6 + i) * 0.12, topY + p.t * 2.2, p.z + Math.cos(p.t * 5 + i) * 0.08);
+      steam.place(i, parts.bread.group.position.x + p.x + Math.sin(p.t * 6 + i) * 0.12, topY + p.t * 2.2, p.z + Math.cos(p.t * 5 + i) * 0.08, life(p.t, 0.2, 0.45));
     });
     steam.commit();
   }

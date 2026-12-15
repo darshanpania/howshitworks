@@ -20,16 +20,23 @@ export function speckleTexture({ size = 128, count = 420, repeat = 0.9 } = {}) {
 }
 
 // A particle cloud. seed(i) returns per-particle data; call place(i, x, y, z) then commit().
+// place takes an optional fifth value, the particle's own opacity (0 to 1): pass life(t) from
+// engine/motion.js for a particle on a loop, so it fades in and out instead of popping at the wrap.
 export function createParticles(scene, count, { color = 0xffffff, size = 0.1, map = null, seed = () => ({}) } = {}) {
-  const positions = new Float32Array(count * 3);
+  const positions = new Float32Array(count * 3), tints = new Float32Array(count * 4).fill(1);
   const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const material = new THREE.PointsMaterial({ color, size, map, transparent: true, opacity: 0, depthWrite: false });
+  geometry.setAttribute('color', new THREE.BufferAttribute(tints, 4)); // white, with an alpha per particle
+  const material = new THREE.PointsMaterial({ color, size, map, vertexColors: true, transparent: true, opacity: 0, depthWrite: false });
   const points = new THREE.Points(geometry, material); scene.add(points);
   const seeds = Array.from({ length: count }, (_, i) => seed(i));
+  let faded = false;
   return {
     points, material, seeds,
-    place(i, x, y, z) { positions[i * 3] = x; positions[i * 3 + 1] = y; positions[i * 3 + 2] = z; },
-    commit() { geometry.attributes.position.needsUpdate = true; },
+    place(i, x, y, z, alpha) {
+      positions[i * 3] = x; positions[i * 3 + 1] = y; positions[i * 3 + 2] = z;
+      if (alpha !== undefined) { tints[i * 4 + 3] = alpha; faded = true; }
+    },
+    commit() { geometry.attributes.position.needsUpdate = true; if (faded) geometry.attributes.color.needsUpdate = true; },
     // Ease the cloud's opacity toward target; returns true while it is worth updating.
     fade(target, rate) { material.opacity += (target - material.opacity) * rate; return material.opacity > 0.01; },
   };

@@ -5,6 +5,7 @@ import { createCallouts } from '../../src/engine/callouts.js';
 import { createStoryUI, bindRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe, roundedRect, extrudeUp, coilGeometry } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
 import { createParticles } from '../../src/kit/effects.js';
@@ -372,14 +373,12 @@ const state = {
   rpm: 0, bladeRpm: 0, load: 0, lift: 0, liftV: 0, motorAngle: 0, bladeAngle: 0,
   field: 0, arm: 0, ac: 1, acClock: 0, blur: 0, foodShow: 0,
 };
-let camGoal = null;
 const story = createStoryUI({
   story: MIXER_STORY, state,
   onStep: s => {
     state.focus = s.focus; state.cut = s.cut; state.magnets = s.magnets ?? false;
     state.air = !!s.air; state.food = !!s.food; state.liftOn = !!s.lift; state.acClock = 0;
-    const v = VIEWS[s.view]; camGoal = { ...v, target: new THREE.Vector3(...v.target) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    const v = VIEWS[s.view]; stage.flyTo({ ...v, target: new THREE.Vector3(...v.target) });
   },
 });
 const speedOut = document.getElementById('speed-out');
@@ -439,12 +438,6 @@ function playSounds(now, coupled) {
 const VISUAL_TOP = 13; // rad/s on screen at 18,000 rpm; any faster and the 12 teeth would strobe backward
 startLoop(stage, (dt, now) => {
   update(state, focusStyle, reduced ? 1 : 0.09, dt);
-  if (camGoal) { // ease to the step's view once; after that the reader's own zoom wins
-    const k = reduced ? 1 : Math.min(1, dt * 3);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.05 && Math.abs(camGoal.theta - cam.theta) < 0.01 && cam.target.distanceTo(camGoal.target) < 0.02) camGoal = null;
-  }
 
   // The jar lifts off its seat for the coupler step.
   const liftTarget = state.liftOn ? 1.1 : 0;
@@ -486,7 +479,7 @@ startLoop(stage, (dt, now) => {
     air.seeds.forEach((p, i) => {
       p.u = (p.u + dt * p.s * 0.45 * run * playing) % 1;
       const [x, y, z] = airPath(p.u, p.j, p.a + Math.min(p.u, 0.75) * 1.5);
-      air.place(i, x, y + (p.u > 0.5 ? base : 0), z);
+      air.place(i, x, y + (p.u > 0.5 ? base : 0), z, life(p.u, 0.1, 0.25));
     });
     air.commit();
   }

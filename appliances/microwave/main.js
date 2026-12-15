@@ -5,6 +5,7 @@ import { createCallouts } from '../../src/engine/callouts.js';
 import { createStoryUI, bindRange, showRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe, roundedRect, coilGeometry } from '../../src/kit/shapes.js';
 import { createMaterials } from '../../src/kit/materials.js';
 import { softDot, createParticles } from '../../src/kit/effects.js';
@@ -496,15 +497,14 @@ lamp.position.set(1.2, 0.8, 1.0); root.add(lamp);
 const state = { step: 0, explode: 0, targetExplode: 0, playing: true, focus: [], cut: false, level: 10, view: {}, door: 0, doorT: 0, clock: 0 };
 const show = { molecules: 0, map: 0, electrons: 0, air: 0 };
 const sim = createSim();
-let camGoal = null, endHold = 0;
+let endHold = 0;
 const story = createStoryUI({
   story: MICROWAVE_STORY, state,
   onStep: s => {
     state.focus = s.focus; state.cut = s.cut; state.view = s; state.doorT = 0;
     // A narrow stage (phones) steps back a little so the parts in focus stay in frame.
     const canvas = stage.renderer.domElement, aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
-    const v = VIEWS[s.view]; camGoal = { ...v, r: v.r * Math.max(1, Math.min(1.3, 1.2 / aspect)), target: new THREE.Vector3(...v.target) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    const v = VIEWS[s.view]; if (!stage.capture) stage.flyTo({ ...v, r: v.r * Math.max(1, Math.min(1.3, 1.2 / aspect)), target: new THREE.Vector3(...v.target) });
   },
 });
 bindRange('power', v => { state.level = v; showRange(document.getElementById('power'), `${v * 10}%`); });
@@ -561,12 +561,6 @@ const tmp = new THREE.Vector3(), warm = new THREE.Color(0xe0784a).convertSRGBToL
 const clamp01 = x => Math.min(1, Math.max(0, x));
 startLoop(stage, (dt, now) => {
   update(state, focusStyle, reduced ? 1 : 0.09, dt);
-  if (camGoal && !stage.capture) { // ease to the step's view once; after that the reader's own zoom wins
-    const k = reduced ? 1 : Math.min(1, dt * 2.5);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.05 && Math.abs(camGoal.theta - cam.theta) < 0.005 && cam.target.distanceTo(camGoal.target) < 0.02) camGoal = null;
-  }
   const s = state.view, live = state.playing ? dt : 0;
   state.clock += live;
 
@@ -627,7 +621,7 @@ startLoop(stage, (dt, now) => {
     electrons.seeds.forEach((e, i) => {
       e.f = (e.f + live * 0.5 * e.s) % 1;
       const r = 0.03 + e.f * 0.04, a = e.spoke / 5 * Math.PI * 2 + turnA + e.f * 0.9 + e.j * (1 - e.f);
-      electrons.place(i, e.x, Math.cos(a) * r, Math.sin(a) * r);
+      electrons.place(i, e.x, Math.cos(a) * r, Math.sin(a) * r, life(e.f, 0.15, 0.25));
     });
     electrons.commit();
   }
@@ -638,7 +632,7 @@ startLoop(stage, (dt, now) => {
     air.seeds.forEach((p, i) => {
       p.t = (p.t + live * 0.45 * p.s) % 1;
       const z = -1.75 + p.t * 2.2, spread = 1 + Math.max(0, z + 0.3) * 0.5;
-      air.place(i, 2.31 + Math.cos(p.a) * p.r * spread, Math.sin(p.a) * p.r * spread, z);
+      air.place(i, 2.31 + Math.cos(p.a) * p.r * spread, Math.sin(p.a) * p.r * spread, z, life(p.t, 0.12, 0.3));
     });
     air.commit();
   }
@@ -650,7 +644,7 @@ startLoop(stage, (dt, now) => {
     steam.seeds.forEach((p, i) => {
       p.t = (p.t + live * 0.35 * p.s) % 1;
       const r = p.r + p.t * 0.12;
-      steam.place(i, MUG_AT.x + Math.cos(p.a) * r, TT_TOP + 0.75 + p.t * 0.9, Math.sin(p.a) * r);
+      steam.place(i, MUG_AT.x + Math.cos(p.a) * r, TT_TOP + 0.75 + p.t * 0.9, Math.sin(p.a) * r, life(p.t, 0.2, 0.4));
     });
     steam.commit();
   }

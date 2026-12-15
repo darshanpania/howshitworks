@@ -6,6 +6,7 @@ import { createFraming } from '../../src/engine/framing.js';
 import { createStoryUI, bindRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { onThemeChange } from '../../src/site.js';
 import { box, cylinder, lathe, roundedRect, extrudeUp } from '../../src/kit/shapes.js';
 import { createMaterials } from '../../src/kit/materials.js';
@@ -476,7 +477,7 @@ function placeJet(jets, i, d, center, nozzle, angle, omega, lean, height) {
   const age = d.t * 0.38, a = angle - age * omega;
   const rise = height * (1 - (1 - d.t) ** 2);
   const x = nozzle * d.side + d.j * 0.06 * d.t, z = d.side * lean * Math.abs(rise) * 0.7 + d.j * 0.08 * d.t;
-  jets.place(i, center.x + x * Math.cos(a) + z * Math.sin(a), center.y + 0.06 + rise, center.z - x * Math.sin(a) + z * Math.cos(a));
+  jets.place(i, center.x + x * Math.cos(a) + z * Math.sin(a), center.y + 0.06 + rise, center.z - x * Math.sin(a) + z * Math.cos(a), life(d.t, 0.04, 0.3));
 }
 
 startLoop(stage, (dt, now) => {
@@ -525,7 +526,7 @@ startLoop(stage, (dt, now) => {
   if (rain.fade(spray * 0.7, Math.min(1, dt * 3))) {
     rain.seeds.forEach((d, i) => {
       d.t = (d.t + dt * d.s * 1.3 * playing) % 1;
-      rain.place(i, d.x, d.top - (d.top - TUB.floor) * d.t * d.t, d.z);
+      rain.place(i, d.x, d.top - (d.top - TUB.floor) * d.t * d.t, d.z, life(d.t, 0.15, 0.08));
     });
     rain.commit();
   }
@@ -534,7 +535,7 @@ startLoop(stage, (dt, now) => {
   if (inflow.fade(sim.valveOpen ? 0.85 : 0, Math.min(1, dt * 6))) {
     inflow.seeds.forEach((d, i) => {
       d.t = (d.t + dt * d.s * 2.2 * playing) % 1;
-      inflow.place(i, valveAt.x + INLET.x + 0.45 * d.t, valveAt.y + INLET.y - (INLET.y - TUB.floor) * d.t * d.t, valveAt.z + INLET.z + d.j * 0.08);
+      inflow.place(i, valveAt.x + INLET.x + 0.45 * d.t, valveAt.y + INLET.y - (INLET.y - TUB.floor) * d.t * d.t, valveAt.z + INLET.z + d.j * 0.08, life(d.t, 0.05, 0.1));
     });
     inflow.commit();
   }
@@ -544,7 +545,7 @@ startLoop(stage, (dt, now) => {
     outflow.seeds.forEach((d, i) => {
       d.u = (d.u + dt * 0.32 * playing) % 1;
       p.copy(hosePoints[Math.floor(d.u * (hosePoints.length - 1))]).add(hoseAt);
-      outflow.place(i, p.x + d.j[0] * 0.07, p.y + d.j[1] * 0.07, p.z);
+      outflow.place(i, p.x + d.j[0] * 0.07, p.y + d.j[1] * 0.07, p.z, life(d.u, 0.06, 0.08));
     });
     outflow.commit();
   }
@@ -569,7 +570,7 @@ startLoop(stage, (dt, now) => {
     fizz.seeds.forEach((d, i) => {
       d.t = (d.t + dt * d.s * 0.8 * playing) % 1;
       const r = 0.1 + d.r * 0.5 * d.t;
-      fizz.place(i, p.x + Math.cos(d.a) * r, TUB.floor + 0.05 + d.t * 0.25, p.z + Math.sin(d.a) * r * 0.6);
+      fizz.place(i, p.x + Math.cos(d.a) * r, TUB.floor + 0.05 + d.t * 0.25, p.z + Math.sin(d.a) * r * 0.6, life(d.t, 0.1, 0.4));
     });
     fizz.commit();
   }
@@ -591,7 +592,7 @@ startLoop(stage, (dt, now) => {
   if (steam.fade(drying * 0.32, Math.min(1, dt * 2))) {
     steam.seeds.forEach((d, i) => {
       d.t = (d.t + dt * d.s * 0.25 * playing) % 1;
-      steam.place(i, d.x + Math.sin(d.t * 5 + i) * 0.12, d.y0 + d.t * 1.4, d.z + Math.cos(d.t * 4 + i) * 0.1);
+      steam.place(i, d.x + Math.sin(d.t * 5 + i) * 0.12, d.y0 + d.t * 1.4, d.z + Math.cos(d.t * 4 + i) * 0.1, life(d.t, 0.2, 0.4));
     });
     steam.commit();
   }
@@ -602,7 +603,7 @@ startLoop(stage, (dt, now) => {
       const y = d.y0 - (d.y0 - TUB.floor) * d.t;
       const x = d.wall === 0 ? -TUB.x + 0.03 : d.wall === 1 ? TUB.x - 0.03 : d.u * 1.3;
       const z = d.wall === 2 ? TUB.back + 0.03 : d.u * 1.2;
-      condense.place(i, shellAt.x + x, shellAt.y + y, shellAt.z + z);
+      condense.place(i, shellAt.x + x, shellAt.y + y, shellAt.z + z, life(d.t, 0.15, 0.1));
     });
     condense.commit();
   }

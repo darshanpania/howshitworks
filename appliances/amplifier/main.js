@@ -5,6 +5,7 @@ import { createCallouts } from '../../src/engine/callouts.js';
 import { createStoryUI, bindRange, showRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { onPalette } from '../../src/engine/studio.js';
 import { box, cylinder, lathe, helixCurve } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
@@ -575,7 +576,6 @@ function setGain(v) {
   state.gain = v; knobsNow = { ...KNOBS, gain: v }; drive = overdrive(knobsNow, AMP, tones);
   gainInput.value = String(v); showRange(gainInput, String(v));
 }
-let camGoal = null;
 // The views are framed for a desktop stage (about 1.15 wide to 1 high). A narrower stage pulls the
 // camera back; on phones the title and buttons cover the top and bottom, so the amp also sits lower.
 function fit() {
@@ -589,8 +589,7 @@ const story = createStoryUI({
     state.focus = s.focus; state.cut = s.cut; state.hide = s.hide ?? []; state.probe = s.probe; state.reach = s.reach;
     if (s.gain) setGain(s.gain);
     const v = VIEWS[s.view], f = fit(), r = v.r * f.zoom;
-    camGoal = { ...v, r, target: new THREE.Vector3(...v.target).add(v3(0, r * f.lift, 0)) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    stage.flyTo({ ...v, r, target: new THREE.Vector3(...v.target).add(v3(0, r * f.lift, 0)) });
   },
 });
 bindRange('gain', v => setGain(v));
@@ -674,12 +673,6 @@ const curves = [];
 let power = null;
 startLoop(stage, (dt, now) => {
   update(state, focusStyle, snap ? 1 : 0.09, dt);
-  if (camGoal) { // ease to the step's view once; after that the reader's own zoom wins
-    const k = snap ? 1 : Math.min(1, dt * 3);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.5 && Math.abs(camGoal.theta - cam.theta) < 0.01 && cam.target.distanceTo(camGoal.target) < 0.2) camGoal = null;
-  }
   if (state.playing) { state.t = Math.max(0, state.t + dt); state.u = wrap(state.u + dt * VIS_HZ); }
   const s = strum(state.t), level = s.level;
   const c = chain(state.u, level, knobsNow, AMP, tones);
@@ -709,7 +702,7 @@ startLoop(stage, (dt, now) => {
     const len = curves[i].getLength();
     st.dots.seeds.forEach((d, j) => {
       if (state.playing && !reduced) d.u = wrap(d.u + dt * 12 / len);
-      curves[i].getPointAt(d.u, tmp); st.dots.place(j, tmp.x, tmp.y, tmp.z);
+      curves[i].getPointAt(d.u, tmp); st.dots.place(j, tmp.x, tmp.y, tmp.z, life(d.u, 0.06, 0.06));
     });
     st.dots.commit();
   });
@@ -718,7 +711,7 @@ startLoop(stage, (dt, now) => {
     powerDots.material.size = 1.6 * scale;
     powerDots.seeds.forEach((d, j) => {
       if (state.playing && !reduced) d.u = wrap(d.u + dt * 16 / len);
-      power.getPointAt(d.u, tmp); powerDots.place(j, tmp.x, tmp.y, tmp.z);
+      power.getPointAt(d.u, tmp); powerDots.place(j, tmp.x, tmp.y, tmp.z, life(d.u, 0.06, 0.06));
     });
     powerDots.commit();
   }
@@ -728,7 +721,7 @@ startLoop(stage, (dt, now) => {
   if (electrons.fade(state.focus.includes('v1') ? 0.85 * (0.55 + 0.45 * flow) : 0, snap ? 1 : fade)) {
     electrons.seeds.forEach((d, j) => {
       if (state.playing && !reduced) { d.p = Math.max(0, d.p + dt * d.v * (0.35 + 0.65 * flow) * 0.9); if (d.p > 1) { d.p -= 1; d.h = Math.random() * 2 - 1; d.j = Math.random() * 2 - 1; } }
-      electrons.place(j, d.unit * 0.5 + d.j * 0.3, ELECTRODE_Y + d.h * 0.78, d.side * (0.07 + 0.22 * d.p));
+      electrons.place(j, d.unit * 0.5 + d.j * 0.3, ELECTRODE_Y + d.h * 0.78, d.side * (0.07 + 0.22 * d.p), life(d.p, 0.1, 0.15));
     });
     electrons.commit();
   }

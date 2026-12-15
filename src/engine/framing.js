@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { reducedMotion } from './loop.js';
 
 // Where the camera goes for a step: closer to the parts in focus, and turned toward them.
 // base is the page's own view { r, target: [x, y, z] }; center and radius are the sphere
@@ -17,18 +16,15 @@ export function frameGoal({ base, center, radius, fov = 36, aspect = 1.5, minR =
 }
 
 // Moves the camera to the parts in focus when the step changes. Pages without their own
-// camera views per step use this. The angle stays the reader's; a drag, a pinch or the
-// wheel ends the move at once, so it never fights the reader.
+// camera views per step use this. The angle stays the reader's, and stage.flyTo makes the
+// move: a drag, a pinch or the wheel ends it at once, so it never fights the reader.
 export function createFraming(stage, { parts, state }) {
   if (stage.capture) return null; // thumbnails keep the page's own view
-  const { cam } = stage, canvas = stage.renderer.domElement;
+  const { cam } = stage;
   const base = { r: cam.r, target: cam.target.toArray() };
   const box = new THREE.Box3(), part = new THREE.Box3(), sphere = new THREE.Sphere();
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), to = new THREE.Vector3();
-  let goal = null, shown = -1, reset = state.viewReset ?? 0, last = 0;
-  const stop = () => { goal = null; };
-  canvas.addEventListener('pointerdown', stop);
-  canvas.addEventListener('wheel', stop, { passive: true });
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  let shown = -1, reset = state.viewReset ?? 0;
 
   function aim() {
     box.makeEmpty();
@@ -50,14 +46,10 @@ export function createFraming(stage, { parts, state }) {
   }
 
   stage.beforeRender(() => {
-    const now = performance.now(), dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
     if (stage.intro.t < 1) return;
-    if (state.step !== shown || (state.viewReset ?? 0) !== reset) { shown = state.step; reset = state.viewReset ?? 0; goal = aim(); }
-    if (!goal) return;
-    const k = reducedMotion ? 1 : Math.min(1, dt * 2.5);
-    cam.r += (goal.r - cam.r) * k;
-    cam.target.lerp(to.fromArray(goal.target), k);
-    if (Math.abs(goal.r - cam.r) < 0.02 && cam.target.distanceTo(to) < 0.01) goal = null;
+    if (state.step === shown && (state.viewReset ?? 0) === reset) return;
+    shown = state.step; reset = state.viewReset ?? 0;
+    stage.flyTo(aim(), { rate: 5 });
   });
   return { aim };
 }
