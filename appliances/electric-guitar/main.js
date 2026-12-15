@@ -5,6 +5,7 @@ import { createCallouts } from '../../src/engine/callouts.js';
 import { createStoryUI, bindRange, showRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { onPalette } from '../../src/engine/studio.js';
 import { box, cylinder, lathe, roundedRect, extrudeUp } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
@@ -461,7 +462,6 @@ cableDots.points.frustumCulled = false;
 // ---------- State and UI ----------
 const state = { step: 0, explode: 0, targetExplode: 0, playing: true, focus: [], cut: false, mode: 'strum', t: 0, fret: 0 };
 const shown = { pick: -1, mode: '', pos: 4, string: 0, clock: 0, lever: 0, sig: null, sigTone: 10, since: 0, finger: 0, press: 0 };
-let camGoal = null;
 function fit() {
   const c = stage.renderer.domElement, a = c.clientWidth / Math.max(1, c.clientHeight);
   const small = globalThis.matchMedia?.('(max-width: 800px)').matches;
@@ -476,8 +476,7 @@ const story = createStoryUI({
     if (s.fret !== undefined) { state.fret = s.fret; fretInput.value = String(s.fret); showFret(); }
     if (stage.capture) return;
     const v = VIEWS[s.view], f = fit(), r = v.r * f.zoom;
-    camGoal = { ...v, r, target: new THREE.Vector3(...v.target).add(v3(0, r * f.lift, 0)) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    stage.flyTo({ ...v, r, target: new THREE.Vector3(...v.target).add(v3(0, r * f.lift, 0)) });
   },
 });
 bindRange('fret', v => { state.fret = v; showFret(); });
@@ -589,12 +588,6 @@ let readoutTimer = 0;
 startLoop(stage, (dt, now) => {
   dt = Math.max(0, dt); // the first frame's timestamp can come before the loop started
   update(state, focusStyle, snap ? 1 : 0.09, dt);
-  if (camGoal) { // ease to the step's view once; after that the reader's own zoom wins
-    const k = snap ? 1 : Math.min(1, dt * 3);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.5 && Math.abs(camGoal.theta - cam.theta) < 0.01 && cam.target.distanceTo(camGoal.target) < 0.2) camGoal = null;
-  }
   if (state.playing) { state.t = (state.t + dt) % PERIOD[state.mode]; shown.clock += dt; }
   const p = play(state.mode, state.t);
   shown.since = p.since;
@@ -675,7 +668,7 @@ startLoop(stage, (dt, now) => {
     cableDots.seeds.forEach((d, i) => {
       if (state.playing) d.u = (d.u + dt * 0.12) % 1;
       CABLE.getPointAt(d.u * 0.55, tmp);
-      cableDots.place(i, tmp.x, tmp.y + 0.15, tmp.z);
+      cableDots.place(i, tmp.x, tmp.y + 0.15, tmp.z, life(d.u, 0.06, 0.1));
     });
     cableDots.commit();
   }

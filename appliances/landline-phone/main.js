@@ -5,6 +5,7 @@ import { createCallouts } from '../../src/engine/callouts.js';
 import { createStoryUI, bindRange, showRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
 import { softDot, createParticles } from '../../src/kit/effects.js';
@@ -395,7 +396,6 @@ for (const key of ['mouth', 'ear']) {
 // ---------- State and UI ----------
 const state = { step: 0, explode: 0, targetExplode: 0, playing: true, focus: [], cut: false, mode: 'idle', t: 0, km: LINE.km };
 const shown = { lift: 0, angle: 0, cam: 0, gov: 0, voice: 0, far: 0 };
-let camGoal = null;
 // The views are framed for a desktop stage (about 1.15 wide to 1 high). A narrower stage pulls the
 // camera back; on phones the title and buttons cover the top and bottom, so the phone also sits lower.
 function fit() {
@@ -408,8 +408,7 @@ const story = createStoryUI({
   onStep: s => {
     state.focus = s.focus; state.cut = s.cut; state.mode = s.mode; state.t = 0;
     const v = VIEWS[s.view], f = fit(), r = v.r * f.zoom;
-    camGoal = { ...v, r, target: new THREE.Vector3(...v.target).add(v3(0, r * f.lift, 0)) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    stage.flyTo({ ...v, r, target: new THREE.Vector3(...v.target).add(v3(0, r * f.lift, 0)) });
   },
 });
 bindRange('km', v => { state.km = v; showRange(document.getElementById('km'), `${v} km`); });
@@ -487,12 +486,6 @@ const snap = reduced || stage.capture; // ?capture renders stills, so it skips e
 let readoutTimer = 0;
 startLoop(stage, (dt, now) => {
   update(state, focusStyle, snap ? 1 : 0.09, dt);
-  if (camGoal) { // ease to the step's view once; after that the reader's own zoom wins
-    const k = snap ? 1 : Math.min(1, dt * 3);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.5 && Math.abs(camGoal.theta - cam.theta) < 0.01 && cam.target.distanceTo(camGoal.target) < 0.2) camGoal = null;
-  }
   if (state.playing) state.t = (state.t + dt) % PERIOD[state.mode];
   const p = phone(state.mode, state.t, { km: state.km });
 
@@ -555,7 +548,7 @@ startLoop(stage, (dt, now) => {
     cordDots.material.size = 1.1 * (1 + 0.28 * swing);
     cordDots.seeds.forEach((d, i) => {
       d.u = THREE.MathUtils.euclideanModulo(d.u - speed * 1.6 * dt, 1);
-      cord.path.getPointAt(d.u, tmp); cordDots.place(i, tmp.x, tmp.y, tmp.z);
+      cord.path.getPointAt(d.u, tmp); cordDots.place(i, tmp.x, tmp.y, tmp.z, life(d.u, 0.06, 0.06));
     });
     cordDots.commit();
   }

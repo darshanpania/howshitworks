@@ -7,6 +7,7 @@ import { createStoryUI, bindRange, showRange } from '../../src/engine/story-ui.j
 import { sound } from '../../src/engine/sound.js';
 import { onThemeChange } from '../../src/site.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe, roundedRect } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
 import { softDot, createParticles } from '../../src/kit/effects.js';
@@ -690,7 +691,6 @@ onThemeChange(theme => {
 // ---------- State and UI ----------
 const state = { step: 0, explode: 0, targetExplode: 0, playing: true, focus: [], cut: false, bench: false, mode: 'hang', t: 0, pitch: 5, sweep: false, waves: false };
 const shown = { open: 1, bench: 0, phase: 0, clock: 0, band: '', pitch: -1 };
-let camGoal = null;
 // The views are framed for a desktop stage (about 1.15 wide to 1 high). A narrower stage pulls
 // the camera back; on phones the title and buttons cover the top and bottom, so the model sits lower.
 function fit() {
@@ -711,8 +711,7 @@ const story = createStoryUI({
     state.sweep = s.mode === 'sweep';
     setPitch(s.pitch);
     const v = VIEWS[s.view], f = fit(), r = v.r * f.zoom;
-    camGoal = { ...v, r, target: new THREE.Vector3(...v.target).add(v3(0, r * f.lift, 0)) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // the short way round
+    stage.flyTo({ ...v, r, target: new THREE.Vector3(...v.target).add(v3(0, r * f.lift, 0)) });
   },
 });
 // Dragging the slider takes over from the sweep.
@@ -794,12 +793,6 @@ function openFor(mode, t) {
 startLoop(stage, dt => {
   update(state, focusStyle, snap ? 1 : 0.09, dt);
   people.mesh.visible = people.mesh.material.opacity > 0.01; // hidden, it casts no shadow either
-  if (camGoal) { // ease to the step's view once; after that the reader's own zoom wins
-    const k = snap ? 1 : Math.min(1, dt * 2.6);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.5 && Math.abs(camGoal.theta - cam.theta) < 0.01 && cam.target.distanceTo(camGoal.target) < 0.2) camGoal = null;
-  }
   if (state.playing) { state.t += dt; shown.clock += dt; }
   // The sweep walks the pitch up and down the slider: 40 Hz to 16 kHz and back in 14 s.
   if (state.sweep && state.playing) { const c = (state.t / 14) % 1; setPitch((c < 0.5 ? c * 2 : 2 - c * 2) * (PITCHES.length - 1)); }
@@ -871,7 +864,7 @@ startLoop(stage, dt => {
     signal.material.color.copy(BAND_LINEAR[t.key]);
     signal.seeds.forEach((s, i) => {
       if (state.playing) s.u = (s.u + dt * 0.07) % 1;
-      cable.path.getPointAt(s.u, tmp); signal.place(i, tmp.x, tmp.y, tmp.z);
+      cable.path.getPointAt(s.u, tmp); signal.place(i, tmp.x, tmp.y, tmp.z, life(s.u, 0.04, 0.04));
     });
     signal.commit();
   }

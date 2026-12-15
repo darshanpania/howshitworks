@@ -5,6 +5,7 @@ import { createCallouts } from '../../src/engine/callouts.js';
 import { createStoryUI, bindRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe, roundedRect, extrudeUp, coilGeometry } from '../../src/kit/shapes.js';
 import { createMaterials } from '../../src/kit/materials.js';
 import { softDot, createParticles } from '../../src/kit/effects.js';
@@ -443,14 +444,12 @@ const START = {
   full: target => ({ level: target }),
   spin: () => ({ level: 0, basket: 240, wet: 0.2 }),
 };
-let camGoal = null;
 const story = createStoryUI({
   story: WASHER_STORY, state,
   onStep: s => {
     state.focus = s.focus; state.cut = s.cut; state.xray = s.xray; state.mode = s.mode; state.plate = s.plate;
     Object.assign(cycle, createCycle(START[s.start](levelFor(state.kg))));
-    const v = VIEWS[s.view]; camGoal = { ...v, target: new THREE.Vector3(...v.target) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    const v = VIEWS[s.view]; stage.flyTo({ ...v, target: new THREE.Vector3(...v.target) });
   },
 });
 bindRange('load', v => { state.kg = v; document.getElementById('load-out').textContent = `${v} kg`; });
@@ -524,12 +523,6 @@ const tmp = new THREE.Vector3(), roll = { r: 0, y: 0 }, look = new THREE.Quatern
 let basketAngle = 0, vortex = 0, wobbleShown = 0;
 startLoop(stage, (dt, now) => {
   update(state, focusStyle, reduced ? 1 : 0.09, dt);
-  if (camGoal) { // ease to the step's view once; after that the reader's own orbit and zoom win
-    const k = reduced ? 1 : Math.min(1, dt * 2.5);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.05 && Math.abs(camGoal.theta - cam.theta) < 0.005 && cam.target.distanceTo(camGoal.target) < 0.02) camGoal = null;
-  }
   const target = levelFor(state.kg), playing = state.playing ? 1 : 0;
   if (state.playing) stepCycle(cycle, dt, state.mode, target);
   state.plateShown += (state.plate - state.plateShown) * (reduced ? 1 : Math.min(1, dt * 3));
@@ -603,7 +596,7 @@ startLoop(stage, (dt, now) => {
   if (stream.fade(cycle.valve && !reduced ? 0.8 : 0, Math.min(1, dt * 8))) {
     stream.seeds.forEach((p, i) => {
       p.t = (p.t + dt * 1.6 * playing) % 1;
-      stream.place(i, OUTLET[0] + Math.cos(p.a) * p.r, OUTLET[1] - p.t * p.t * (OUTLET[1] - surface), OUTLET[2] + Math.sin(p.a) * p.r);
+      stream.place(i, OUTLET[0] + Math.cos(p.a) * p.r, OUTLET[1] - p.t * p.t * (OUTLET[1] - surface), OUTLET[2] + Math.sin(p.a) * p.r, life(p.t, 0.04, 0.06));
     });
     stream.commit();
   }
@@ -624,7 +617,7 @@ startLoop(stage, (dt, now) => {
       // Out through the holes along the turn, then down the tub wall.
       const out = Math.min(1, p.t / 0.2), a = p.a - out * 0.5;
       const r = BASKET.r + (TUB.r - 0.04 - BASKET.r) * out, y = p.t < 0.2 ? p.y : p.y - (p.t - 0.2) / 0.8 * (p.y - TUB.bottom - 0.1);
-      spray.place(i, Math.cos(a) * r, y, Math.sin(a) * r);
+      spray.place(i, Math.cos(a) * r, y, Math.sin(a) * r, life(p.t, 0.08, 0.15));
     });
     spray.commit();
   }
@@ -633,7 +626,7 @@ startLoop(stage, (dt, now) => {
     drainFlow.seeds.forEach((p, i) => {
       p.t = (p.t + dt * 0.5 * playing) % 1;
       drainPath.getPointAt(p.t, tmp);
-      drainFlow.place(i, tmp.x + (p.j - 0.5) * 0.12, tmp.y + 0.02, tmp.z);
+      drainFlow.place(i, tmp.x + (p.j - 0.5) * 0.12, tmp.y + 0.02, tmp.z, life(p.t, 0.06, 0.08));
     });
     drainFlow.commit();
   }

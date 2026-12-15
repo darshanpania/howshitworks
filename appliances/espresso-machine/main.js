@@ -6,6 +6,7 @@ import { createFraming } from '../../src/engine/framing.js';
 import { createStoryUI, bindRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe, coilGeometry } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
 import { softDot, speckleTexture, heatColor, createParticles } from '../../src/kit/effects.js';
@@ -520,7 +521,7 @@ startLoop(stage, (dt, now) => {
     drops.seeds.forEach((d, i) => {
       d.t = (d.t + dt * d.s * (0.9 + q * 0.25) * playing) % 1;
       pf.localToWorld(spout.copy(SPOUTS[d.side]));
-      drops.place(i, spout.x, spout.y - d.t * d.t * (spout.y - surface), spout.z);
+      drops.place(i, spout.x, spout.y - d.t * d.t * (spout.y - surface), spout.z, life(d.t, 0.04, 0.06));
     });
     drops.commit();
   }
@@ -530,21 +531,21 @@ startLoop(stage, (dt, now) => {
   if (flow.fade(sim.pumpQ > 0 ? 0.85 : 0, Math.min(1, dt * 5))) {
     flow.seeds.forEach((f, i) => {
       f.t = (f.t + dt * sim.pumpQ * (f.path === 'intake' ? 0.09 : 0.05) * playing) % 1;
-      PATH[f.path].getPointAt(f.t, tmp); flow.place(i, tmp.x, tmp.y, tmp.z);
+      PATH[f.path].getPointAt(f.t, tmp); flow.place(i, tmp.x, tmp.y, tmp.z, life(f.t, 0.05, 0.06));
     });
     flow.commit();
   }
   if (giveBack.fade(sim.opvQ > 0.05 ? 0.85 : 0, Math.min(1, dt * 5))) {
     giveBack.seeds.forEach((b, i) => {
       b.t = (b.t + dt * (0.15 + sim.opvQ * 0.12) * playing) % 1;
-      PATH.back.getPointAt(b.t, tmp); giveBack.place(i, tmp.x, tmp.y, tmp.z);
+      PATH.back.getPointAt(b.t, tmp); giveBack.place(i, tmp.x, tmp.y, tmp.z, life(b.t, 0.06, 0.08));
     });
     giveBack.commit();
   }
   if (drain.fade(sim.phase === 'vent' && !reduced ? 0.9 : 0, Math.min(1, dt * 8))) {
     drain.seeds.forEach((d, i) => {
       d.t = (d.t + dt * 0.9 * playing) % 1;
-      PATH.drain.getPointAt(d.t, tmp); drain.place(i, tmp.x, tmp.y, tmp.z);
+      PATH.drain.getPointAt(d.t, tmp); drain.place(i, tmp.x, tmp.y, tmp.z, life(d.t, 0.05, 0.08));
     });
     drain.commit();
   }
@@ -556,7 +557,7 @@ startLoop(stage, (dt, now) => {
     const bottom = center.y + PUCK.h;
     shower.seeds.forEach((s, i) => {
       s.t = (s.t + dt * s.s * 1.4 * playing) % 1;
-      shower.place(i, center.x + Math.cos(s.a) * s.r, top - s.t * s.t * (top - bottom), center.z + Math.sin(s.a) * s.r);
+      shower.place(i, center.x + Math.cos(s.a) * s.r, top - s.t * s.t * (top - bottom), center.z + Math.sin(s.a) * s.r, life(s.t, 0.05, 0.1));
     });
     shower.commit();
   }

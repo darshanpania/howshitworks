@@ -530,7 +530,7 @@ function setSetpoint(v) { state.setpoint = v; setpoint.value = String(v); showRa
 setpoint.addEventListener('input', () => setSetpoint(Number(setpoint.value)));
 setpoint.addEventListener('change', () => track('control_changed', { control: 'setpoint', value: Number(setpoint.value), step: state.step + 1 }));
 
-let camGoal = null, lastIndex = -1;
+let lastIndex = -1;
 const story = createStoryUI({
   story: HVAC_STORY, state,
   onStep: (s, index) => {
@@ -541,9 +541,8 @@ const story = createStoryUI({
     else sim.T = s.mode === 'cool' ? Math.max(sim.T, s.startT) : Math.min(sim.T, s.startT);
     Object.assign(state, { focus: s.focus, cut: s.cut, mode: s.mode, ducts: !!s.ducts, flow: !!s.flow });
     setSetpoint(s.setpoint);
-    const v = VIEWS[s.view]; camGoal = { ...v, target: V(...v.target) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // the short way round
-    if (stage.capture) { Object.assign(cam, { r: v.r, theta: v.theta, phi: v.phi }); cam.target.copy(camGoal.target); camGoal = null; }
+    const v = VIEWS[s.view]; // the house's own intro plays first, then the camera moves
+    stage.flyTo({ ...v, target: V(...v.target) }, { wait: Math.max(0, introLeft) });
   },
 });
 createCallouts(stage, { parts, state, story: HVAC_STORY });
@@ -625,12 +624,6 @@ const feet = { [-1]: V(FURNACE.x, 1.62, FURNACE.z - 0.24), 1: V(FURNACE.x, 1.62,
 startLoop(stage, (dt, now) => {
   update(state, focusStyle, reduced ? 1 : 0.09, dt);
   introLeft -= dt;
-  if (camGoal && introLeft <= 0) { // ease to the step's view once; after that the reader's own zoom wins
-    const k = reduced ? 1 : Math.min(1, dt * 2.5);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.03 && Math.abs(camGoal.theta - cam.theta) < 0.002 && cam.target.distanceTo(camGoal.target) < 0.01) camGoal = null;
-  }
 
   const play = state.playing ? 1 : 0;
   if (play) stepHvac(sim, dt, state);

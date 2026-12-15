@@ -5,6 +5,7 @@ import { createCallouts } from '../../src/engine/callouts.js';
 import { createStoryUI, bindRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe, roundedRect, extrudeUp } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
 import { softDot, createParticles } from '../../src/kit/effects.js';
@@ -411,14 +412,12 @@ const state = {
   step: 0, explode: 0, targetExplode: 0, playing: true, focus: [], cut: false,
   fan: false, speed: 3, clog: false, load: 0, layersOn: false, layers: 0, rpm: 0, angle: 0, pull: 0, flap: 0, flame: 0,
 };
-let camGoal = null;
 const story = createStoryUI({
   story: CHIMNEY_STORY, state,
   onStep: s => {
     state.focus = s.focus; state.cut = s.cut; state.fan = s.fan; state.clog = !!s.clog; state.layersOn = s.focus.includes('filters') && s.explode > 0;
     if (!state.clog) state.load = 0; // fresh filters, washed
-    const v = VIEWS[s.view]; camGoal = { ...v, target: new THREE.Vector3(...v.target) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    const v = VIEWS[s.view]; stage.flyTo({ ...v, target: new THREE.Vector3(...v.target) });
   },
 });
 bindRange('speed', v => { state.speed = v; });
@@ -487,12 +486,6 @@ const CLEAN = linear(0xd5dae0), OILY = linear(0x8a5a1e);
 let readoutTimer = 0;
 startLoop(stage, (dt, now) => {
   update(state, focusStyle, reduced ? 1 : 0.09, dt);
-  if (camGoal) { // ease to the step's view once; after that the reader's own orbit and zoom win
-    const k = reduced ? 1 : Math.min(1, dt * 3);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.05 && Math.abs(camGoal.theta - cam.theta) < 0.005 && Math.abs(camGoal.phi - cam.phi) < 0.005 && cam.target.distanceTo(camGoal.target) < 0.02) camGoal = null;
-  }
   const play = state.playing ? 1 : 0, ease = r => (reduced ? 1 : Math.min(1, dt * r));
 
   // Blower: spins up and coasts down; airflow follows its speed.
@@ -521,10 +514,10 @@ startLoop(stage, (dt, now) => {
   flames.children.forEach((f, i) => { f.scale.y = 0.5 + 0.5 * state.flame * (1 + Math.sin(now / 90 + i * 1.7) * 0.15); });
   pakoras.forEach((m, i) => { m.position.y = OIL + 0.04 + (reduced ? 0 : Math.sin(now / 260 + i * 2.1) * 0.015); });
   const k = parts.kadhai.group.position;
-  if (bubbles.fade(reduced ? 0 : 0.85, 0.1)) {
+  if (bubbles.fade(reduced ? 0 : 0.85, Math.min(1, dt * 6))) {
     bubbles.seeds.forEach((b, i) => {
       if (play) { b.t += dt * b.s * 1.5; if (b.t > 1) { b.t = 0; b.a = Math.random() * Math.PI * 2; b.r = 0.2 + Math.random() * 0.75; } }
-      bubbles.place(i, k.x + Math.cos(b.a) * b.r, k.y + OIL + 0.01 + b.t * 0.05, k.z + Math.sin(b.a) * b.r);
+      bubbles.place(i, k.x + Math.cos(b.a) * b.r, k.y + OIL + 0.01 + b.t * 0.05, k.z + Math.sin(b.a) * b.r, life(b.t, 0.2, 0.3));
     });
     bubbles.commit();
   }

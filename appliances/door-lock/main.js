@@ -149,7 +149,6 @@ const bolt = new THREE.Group();
 // ---------- State and UI ----------
 const state = { step: 0, explode: 0, targetExplode: 0, playing: true, focus: [], cut: false, mode: 'rest', t: 0 };
 const shown = { shift: -45, turn: 0 };
-let camGoal = null;
 const story = createStoryUI({
   story: LOCK_STORY, state,
   onStep: s => {
@@ -157,8 +156,7 @@ const story = createStoryUI({
     const v = VIEWS[s.view];
     // The key waits 45 mm outside the plug: on a narrow stage the camera moves back to keep it in view.
     const widen = s.view === 'key' ? Math.max(1, Math.min(1.5, 1.5 / stage.camera.aspect)) : 1;
-    camGoal = { ...v, r: v.r * widen, target: new THREE.Vector3(...v.target) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    stage.flyTo({ ...v, r: v.r * widen, target: new THREE.Vector3(...v.target) });
   },
 });
 createCallouts(stage, { parts, state, story: LOCK_STORY });
@@ -187,12 +185,6 @@ function showReadout(bolt) {
 // ---------- Frame ----------
 startLoop(stage, dt => {
   update(state, focusStyle, reduced ? 1 : 0.09, dt);
-  if (camGoal) { // ease to the step's view once; after that the reader's own zoom wins
-    const k = reduced ? 1 : Math.min(1, dt * 3);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.5 && Math.abs(camGoal.theta - cam.theta) < 0.01 && cam.target.distanceTo(camGoal.target) < 0.2) camGoal = null;
-  }
   if (state.playing) state.t = (state.t + dt) % PERIOD[state.mode];
   const p = pose(state.mode, state.t);
   const k = reduced ? 1 : Math.min(1, dt * 12);

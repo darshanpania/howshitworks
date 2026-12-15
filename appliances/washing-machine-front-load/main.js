@@ -5,6 +5,7 @@ import { createCallouts } from '../../src/engine/callouts.js';
 import { createStoryUI, bindRange, showRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe, roundedRect, springGeometry } from '../../src/kit/shapes.js';
 import { createMaterials } from '../../src/kit/materials.js';
 import { softDot, speckleTexture, heatColor, createParticles } from '../../src/kit/effects.js';
@@ -467,7 +468,7 @@ const bubbles = createParticles(scene, 50, { color: 0xeaf4ff, size: 0.36, map: d
 // ---------- State and UI ----------
 const sim = createSim();
 const state = { step: 0, explode: 0, targetExplode: 0, playing: true, focus: [], cut: false, mode: 'idle', spinRpm: WASHER.spinRpm, sim };
-let camGoal = null, lastStep = -1;
+let lastStep = -1;
 const story = createStoryUI({
   story: WASHER_STORY, state,
   onStep: (s, index) => {
@@ -477,8 +478,7 @@ const story = createStoryUI({
     // The shake step starts by slowing a spin that is still running, so it passes the resonance on the way.
     sim.t = s.mode === 'shake' && Math.abs(sim.rpm) > 300 ? SHAKE_COAST : 0;
     state.focus = s.focus; state.cut = s.cut; state.mode = s.mode;
-    const v = VIEWS[s.view]; camGoal = { ...v, target: new THREE.Vector3(...v.target) };
-    cam.theta = v.theta + THREE.MathUtils.euclideanModulo(cam.theta - v.theta + Math.PI, 2 * Math.PI) - Math.PI; // take the short way round
+    const v = VIEWS[s.view]; stage.flyTo({ ...v, target: new THREE.Vector3(...v.target) });
   },
 });
 const fmt = n => Math.round(n).toLocaleString('en-US');
@@ -574,12 +574,6 @@ const SWAY = 5 * 0.01; // units per mm of real movement, shown 5 times larger
 const fx = { angle: 0, door: 0, bolt: 2.4, heat: 0, tilt: 0, sway: new THREE.Vector2() };
 startLoop(stage, (dt, now) => {
   update(state, focusStyle, reduced ? 1 : 0.09, dt);
-  if (camGoal) { // ease to the step's view once; after that the reader's own orbit and zoom win
-    const k = reduced ? 1 : Math.min(1, dt * 3);
-    for (const a of ['r', 'theta', 'phi']) cam[a] += (camGoal[a] - cam[a]) * k;
-    cam.target.lerp(camGoal.target, k);
-    if (Math.abs(camGoal.r - cam.r) < 0.05 && Math.abs(camGoal.theta - cam.theta) < 0.01 && cam.target.distanceTo(camGoal.target) < 0.05) camGoal = null;
-  }
 
   const live = state.playing ? dt : 0;
   if (live) stepWasher(sim, live, state.mode, { top: state.spinRpm });
@@ -631,7 +625,7 @@ startLoop(stage, (dt, now) => {
     fillDrops.seeds.forEach((d, i) => {
       d.u = (d.u + live * d.s * 0.45) % 1;
       if (d.u < 0.7) { const p = FILL_PATH.getPointAt(d.u / 0.7); fillDrops.place(i, p.x + d.j * 0.08, p.y + d.k * 0.06, p.z + d.k * 0.08); }
-      else { const f = (d.u - 0.7) / 0.3; fillDrops.place(i, -1.45 + d.j * 0.12 * f, 2.25 - (2.25 - waterY) * f * f, 1.75 + d.k * 0.12 * f); }
+      else { const f = (d.u - 0.7) / 0.3; fillDrops.place(i, -1.45 + d.j * 0.12 * f, 2.25 - (2.25 - waterY, life(d.u, 0.05, 0.05), life(d.u, 0.05, 0.05)) * f * f, 1.75 + d.k * 0.12 * f); }
     });
     fillDrops.commit();
   }
@@ -641,7 +635,7 @@ startLoop(stage, (dt, now) => {
     drainDrops.seeds.forEach((d, i) => {
       d.u = (d.u + live * d.s * 0.18) % 1;
       const p = DRAIN_PATH.getPointAt(d.u);
-      drainDrops.place(i, p.x + d.j * 0.1, p.y + d.k * 0.1, p.z + d.j * 0.1);
+      drainDrops.place(i, p.x + d.j * 0.1, p.y + d.k * 0.1, p.z + d.j * 0.1, life(d.u, 0.05, 0.08));
     });
     drainDrops.commit();
   }
@@ -653,7 +647,7 @@ startLoop(stage, (dt, now) => {
       let r = WATER_R - 0.04, b = b0;
       if (d.t < 0.25) r = DRUM.r + (WATER_R - 0.04 - DRUM.r) * d.t / 0.25;
       else { const k = (d.t - 0.25) / 0.75, a = Math.atan2(Math.sin(b0), Math.cos(b0)); b = a * (1 - k) ** 1.5; }
-      spray.place(i, fx.sway.x + r * Math.sin(b), fx.sway.y - r * Math.cos(b), d.z);
+      spray.place(i, fx.sway.x + r * Math.sin(b), fx.sway.y - r * Math.cos(b), d.z, life(d.t, 0.08, 0.2));
     });
     spray.commit();
   }
@@ -661,7 +655,7 @@ startLoop(stage, (dt, now) => {
   if (bubbles.fade(fx.heat > 0.3 && sim.water > 3 ? 0.7 : 0, Math.min(1, dt * 3))) {
     bubbles.seeds.forEach((d, i) => {
       d.t = (d.t + live * d.s * 0.8) % 1;
-      bubbles.place(i, fx.sway.x + d.x + Math.sin(t * 6 + i) * 0.03, fx.sway.y + HEAT_Y + 0.06 + (waterY - HEAT_Y - 0.06) * d.t, d.z);
+      bubbles.place(i, fx.sway.x + d.x + Math.sin(t * 6 + i) * 0.03, fx.sway.y + HEAT_Y + 0.06 + (waterY - HEAT_Y - 0.06) * d.t, d.z, life(d.t, 0.15, 0.15));
     });
     bubbles.commit();
   }

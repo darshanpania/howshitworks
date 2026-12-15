@@ -6,6 +6,7 @@ import { createFraming } from '../../src/engine/framing.js';
 import { createStoryUI, bindRange } from '../../src/engine/story-ui.js';
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
+import { life } from '../../src/engine/motion.js';
 import { box, cylinder, lathe } from '../../src/kit/shapes.js';
 import { createMaterials } from '../../src/kit/materials.js';
 import { softDot, createParticles } from '../../src/kit/effects.js';
@@ -210,7 +211,7 @@ startLoop(stage, (dt, now) => {
   if (bubbles.fade(boiling && state.cut ? 0.8 : 0, Math.min(1, dt * 3))) {
     bubbles.seeds.forEach((b, i) => {
       b.t = (b.t + dt * b.s * 0.6 * playing) % 1;
-      bubbles.place(i, Math.cos(b.a) * b.r + Math.sin(b.t * 9 + i) * 0.03, POT.bottom + 0.1 + b.t * (WATER_TOP - POT.bottom - 0.1), Math.sin(b.a) * b.r);
+      bubbles.place(i, Math.cos(b.a) * b.r + Math.sin(b.t * 9 + i) * 0.03, POT.bottom + 0.1 + b.t * (WATER_TOP - POT.bottom - 0.1), Math.sin(b.a) * b.r, life(b.t, 0.15, 0.15));
     });
     bubbles.commit();
   }
@@ -230,7 +231,7 @@ startLoop(stage, (dt, now) => {
     jet.seeds.forEach((j, i) => {
       j.t = (j.t + dt * j.s * 1.6 * playing) % 1;
       const spread = j.t * 0.35;
-      jet.place(i, Math.cos(j.a) * spread, ventTop + j.t * 2.4, Math.sin(j.a) * spread);
+      jet.place(i, Math.cos(j.a) * spread, ventTop + j.t * 2.4, Math.sin(j.a) * spread, life(j.t, 0.05, 0.45));
     });
     jet.commit();
   }
@@ -239,7 +240,7 @@ startLoop(stage, (dt, now) => {
     safetyJet.seeds.forEach((j, i) => {
       j.t = (j.t + dt * j.s * 1.6 * playing) % 1;
       const spread = j.t * 0.3;
-      safetyJet.place(i, sp.x - j.t * 0.6 + Math.cos(j.a) * spread, sp.y + 0.1 + j.t * 1.8, sp.z + Math.sin(j.a) * spread);
+      safetyJet.place(i, sp.x - j.t * 0.6 + Math.cos(j.a) * spread, sp.y + 0.1 + j.t * 1.8, sp.z + Math.sin(j.a) * spread, life(j.t, 0.05, 0.45));
     });
     safetyJet.commit();
   }

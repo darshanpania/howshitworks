@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { trackOnce } from '../analytics.js';
 import { reducedMotion } from './loop.js';
+import { damp } from './motion.js';
 import { studioEnvironment, gridFloor, contactShadow } from './studio.js';
 
 export { addStudioLights } from './studio.js';
@@ -40,6 +41,48 @@ export function createStage(canvas, {
   canvas.addEventListener('pointerdown', () => { intro.t = 1; });
   const easeOut = t => 1 - (1 - t) ** 3;
 
+  // flyTo(view): the camera glides to a step's view on a critically damped spring. It starts
+  // gently, settles without a tail, and keeps its speed when the next step arrives mid-move.
+  // view may give any of r, theta, phi and target; the rest stay the reader's. theta takes
+  // the short way round. A drag, a pinch or the wheel ends the move at once, so it never
+  // fights the reader. wait (seconds) holds the move back, for a page with its own intro.
+  // Reduced motion and ?capture stills jump straight to the view.
+  const AXES = ['r', 'theta', 'phi'], XYZ = ['x', 'y', 'z'];
+  let fly = null;
+  function flyTo(view, { rate = 5.5, snap = reducedMotion || capture, wait = 0 } = {}) {
+    const goal = {};
+    AXES.forEach(a => { if (view[a] !== undefined) goal[a] = view[a]; });
+    if (view.target) { const t = view.target.isVector3 ? view.target.toArray() : view.target; XYZ.forEach((a, i) => { goal[a] = t[i]; }); }
+    if (goal.theta !== undefined) cam.theta = goal.theta + THREE.MathUtils.euclideanModulo(cam.theta - goal.theta + Math.PI, 2 * Math.PI) - Math.PI;
+    if (snap) { applyFly(goal); fly = null; return; }
+    const speed = fly?.speed ?? {};
+    fly = { goal, rate, wait, speed: Object.fromEntries(Object.keys(goal).map(a => [a, speed[a] ?? 0])) };
+  }
+  const holder = a => (XYZ.includes(a) ? cam.target : cam);
+  function applyFly(values) { for (const a in values) holder(a)[a] = values[a]; }
+  const s = { x: 0, v: 0 };
+  function stepFly(dt) {
+    if ((fly.wait -= dt) > 0) return;
+    const { goal, speed, rate } = fly, span = Math.max(1e-6, goal.r ?? cam.r);
+    let moving = false;
+    for (const a in goal) {
+      const turn = a === 'theta' || a === 'phi', tol = turn ? 0.0015 : span * 0.0015;
+      s.x = holder(a)[a]; s.v = speed[a];
+      damp(s, goal[a], dt, rate);
+      if (Math.abs(s.x - goal[a]) < tol && Math.abs(s.v) < tol * rate) { s.x = goal[a]; s.v = 0; } else moving = true;
+      speed[a] = s.v;
+      holder(a)[a] = s.x;
+    }
+    if (!moving) fly = null;
+  }
+  const stopFly = () => { fly = null; };
+  // A tap (to skip the intro, or on a part) is not a drag: only real movement ends the move.
+  const held = new Map();
+  canvas.addEventListener('pointerdown', e => { held.set(e.pointerId, [e.clientX, e.clientY]); if (held.size > 1) stopFly(); });
+  canvas.addEventListener('pointermove', e => { const at = held.get(e.pointerId); if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 4) stopFly(); });
+  ['pointerup', 'pointercancel'].forEach(type => canvas.addEventListener(type, e => held.delete(e.pointerId)));
+  canvas.addEventListener('wheel', stopFly, { passive: true });
+
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight, pr = renderer.getPixelRatio();
     // setSize() floors to whole pixels, so compare against the floored size.
@@ -51,8 +94,10 @@ export function createStage(canvas, {
   const before = [], after = [];
   function render() {
     const now = performance.now();
-    if (intro.t < 1) intro.t = Math.min(1, intro.t + (intro.last ? Math.min(0.05, (now - intro.last) / 1000) : 0) / 2.2);
+    const dt = intro.last ? Math.max(0, Math.min(0.05, (now - intro.last) / 1000)) : 0;
+    if (intro.t < 1) intro.t = Math.min(1, intro.t + dt / 2.2);
     intro.last = now;
+    if (fly) stepFly(dt);
     const away = 1 - easeOut(intro.t);
     const r = cam.r * (1 + 0.45 * away), theta = cam.theta - 1.1 * away, phi = cam.phi - 0.25 * away;
     camera.position.set(
@@ -67,6 +112,7 @@ export function createStage(canvas, {
   }
   return {
     renderer, scene, camera, cam, zoom, resize, render, pbr, intro, capture,
+    flyTo, get flying() { return !!fly; },
     beforeRender: fn => before.push(fn), afterRender: fn => after.push(fn),
   };
 }
