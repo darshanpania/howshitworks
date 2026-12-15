@@ -21,6 +21,7 @@ export const CATALOG = [
   { slug: 'concert-speaker', no: 19, title: 'Concert Speaker' },
   { slug: 'bass-guitar', no: 20, title: 'Bass Guitar' },
   { slug: 'noise-cancelling-earphones', no: 21, title: 'Noise Cancelling Earphones' },
+  { slug: 'smoke-detector', no: 23, title: 'Smoke Detector' },
 ];
 
 export const applianceUrl = slug => `/appliances/${slug}`;
