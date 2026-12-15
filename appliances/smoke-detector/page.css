@@ -1,0 +1,8 @@
+/* Page-specific styles for the smoke detector. Shared layout and the .readout live in /src/base.css. */
+.readout dd { min-width: 8ch; text-align: right; }
+.readout dd#r-sensor { color: var(--blueprint); }
+/* High readings and the horn show in copper. */
+.readout.high dd#r-checks, .readout.alarm dd#r-horn { color: var(--copper); }
+
+/* The landing card title grows into this title (cross-document view transition). */
+.brand h1 { view-transition-name: t-smoke-detector; width: fit-content; }
