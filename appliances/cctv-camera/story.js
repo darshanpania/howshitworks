@@ -1,0 +1,25 @@
+// Each step sets the camera's mode (see main.js), the reader's view, the lens on the Zoom slider
+// and the light on the Light slider. cut: true clears the housing and fades the parts out of
+// focus. hide: parts that are not drawn at all in a close view. open: the recorder's lid is clear. rays: light from the figure is drawn to the sensor.
+// cone: the edges of the picture are drawn. sweep: 'zoom' or 'light' walks that slider up and
+// down. signals: what runs in the cable.
+// zoom is an index into FOCALS in optics.js (3 = 4 mm); light is an index into LUX (11 = 300 lux,
+// 3 = 0.3 lux).
+export const CCTV_STORY = [
+  { t: 'A small computer with a lens', part: 'Housing · Monitor', explode: 0, focus: ['housing'], cut: false, view: 'whole', zoom: 3, light: 11, cone: true, signals: ['data'],
+    d: 'A CCTV camera is a sealed aluminium tube about 15 cm long. Rain and dust cannot get in. Inside are a lens, a light sensor, a ring of lamps for the night and a small computer. It takes 25 pictures a second and sends them down one cable to a recorder. Here the camera watches a model figure 10 cm tall, and the monitor shows what it sees.' },
+  { t: 'The lens draws a small picture upside down', part: 'Lens', explode: 0, focus: ['lens'], cut: true, view: 'lens', zoom: 3, light: 11, rays: true, hide: ['leds'], signals: [],
+    d: 'Light from the scene goes through the glass of the lens. The lens bends it so that it crosses 4 mm in front of the sensor. Light from the head lands at the bottom, and light from the feet lands at the top, so the picture is upside down. It is also very small. A person 1.7 m tall who stands 10 m away is only 0.68 mm tall on the sensor.' },
+  { t: 'A short lens sees wide, a long lens sees far', part: 'Lens · Field of view', explode: 0, focus: ['lens', 'subject'], cut: false, view: 'field', zoom: 3, light: 11, cone: true, rays: true, sweep: 'zoom', signals: [],
+    d: 'The focal length of the lens sets how much of the scene fits in the picture. A 2.8 mm lens sees 90° from side to side. A 12 mm lens sees only 26°, but everything is more than 4 times as large. To know a face, the picture needs 250 pixels for each metre of the scene. A 4 mm lens gives that up to 5.5 m away, and a 12 mm lens up to 16.6 m.' },
+  { t: 'The sensor counts light in 2 million places', part: 'Image sensor', explode: 0, focus: ['sensor'], cut: true, view: 'sensor', zoom: 3, light: 11, hide: ['leds'], signals: [],
+    d: 'The picture lands on a silicon chip 5.6 mm wide. It has 1920 × 1080 pixels, and each one is 2.9 µm across. A pixel turns the light that hits it into an electric charge: more light, more charge. Each pixel sits under a red, a green or a blue filter, so it measures one colour only. The camera works out the other two from the pixels next to it.' },
+  { t: 'A filter keeps the colours true by day', part: 'Day and night filter', explode: 0, focus: ['ircut'], cut: true, view: 'filter', zoom: 3, light: 11, sweep: 'light', hide: ['leds', 'lens'], signals: [],
+    d: 'Silicon also sees infrared light, which the eye does not. The eye stops at about 700 nm, and the sensor goes on to about 1000 nm. In daylight this extra light would wash out the colours. So a piece of blue glass in front of the sensor stops everything past 650 nm. When the light drops below 2 lux, a small magnet slides clear glass in its place with a click. The filter comes back above 5 lux.' },
+  { t: 'At night it brings its own light', part: 'Infrared LEDs · Light sensor', explode: 0, focus: ['leds'], cut: false, view: 'night', zoom: 3, light: 3, rays: true, beam: true, signals: [],
+    d: 'Round the lens are 18 LEDs that shine at 850 nm. To the eye they are only a faint red glow. To the sensor they are a floodlight that reaches about 30 m. A light sensor on the same board tells the camera when it is dark. Infrared light has no colour, so the night picture is black and white. The LEDs add 3 W, and the camera now uses 6.5 W.' },
+  { t: 'A chip makes the video 311 times smaller', part: 'Processor', explode: 0, focus: ['soc'], cut: true, view: 'chip', zoom: 3, light: 11, signals: ['data'],
+    d: 'The sensor reads out 622 million bits every second. That is far too much to send or to keep. The processor first makes a clean colour picture from the raw pixels. Then it compresses the video. It sends one whole picture every 2 seconds. For the 49 pictures in between, it sends only what has changed. A quiet scene comes down to about 2 million bits a second.' },
+  { t: 'One cable feeds it and takes the video away', part: 'Power board · Network cable · Recorder', explode: 0, focus: ['poe', 'cable', 'recorder'], cut: true, open: true, view: 'record', zoom: 3, light: 11, signals: ['data', 'power'],
+    d: 'A network cable up to 100 m long does two jobs. The recorder puts 48 V on it, which can carry 12.95 W to the camera. The video comes back on the same wires. The recorder writes it to a hard drive: 21.6 GB a day for each camera. A 2 TB drive keeps 4 cameras for 23 days. When it is full, the newest video goes over the oldest.' },
+];
