@@ -1,0 +1,19 @@
+/* Page-specific styles for the CCTV camera. Shared layout and the .readout live in /src/base.css. */
+.readout { min-width: 236px; }
+.readout dd { text-align: right; white-space: nowrap; }
+.readout dd#r-mode { color: var(--copper); }
+.readout.night dd#r-mode, .readout.night dd#r-power { color: #e5484d; }
+
+.stage { isolation: isolate; }
+/* Night falls on the studio as the Light slider goes down: a dark veil between the backdrop
+   and the model. main.js sets --dusk (0 by day, 1 at night). The stage is a container, so the
+   veil stays above its backdrop and below the canvas. */
+.stage::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: #070b14; opacity: calc(var(--dusk, 0) * .46);
+}
+:root[data-theme="dark"] .stage::before { opacity: calc(var(--dusk, 0) * .62); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .stage::before { opacity: calc(var(--dusk, 0) * .62); } }
+
+/* The landing card title grows into this title (cross-document view transition). */
+.brand h1 { view-transition-name: t-cctv-camera; width: fit-content; }
