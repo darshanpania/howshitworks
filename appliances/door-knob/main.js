@@ -23,8 +23,8 @@ addFloor(stage, -10, { size: 40, opacity: 0.14, height: 22 });
 
 // ---------- Materials ----------
 const M = createMaterials({
-  wood: { color: 0x9a6b44, roughness: 0.75 },
-  jamb: { color: 0xb88a5e, roughness: 0.75 },
+  wood: { color: 0x9a6b44, roughness: 0.6, userData: { wood: 1 } },
+  jamb: { color: 0xb88a5e, roughness: 0.62, userData: { wood: 1 } },
   brass: { look: 'brass', side: THREE.DoubleSide },
   steel: 'steel', brushed: 'brushed', iron: 'iron',
   spring: { color: 0x7f9bb3, metalness: 0.8, roughness: 0.3 },

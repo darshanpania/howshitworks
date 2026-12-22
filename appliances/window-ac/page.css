@@ -1,3 +1,4 @@
+:root { --hue: 170; } /* the paper roll behind the model */
 /* Page-specific styles for the window AC. Shared layout and the .readout live in /src/base.css. */
 .readout.cold dd#r-air { color: var(--blueprint); }
 

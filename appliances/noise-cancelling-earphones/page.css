@@ -1,3 +1,4 @@
+:root { --hue: 20; } /* the paper roll behind the model */
 /* Page-specific styles for the noise cancelling earphones. Shared layout and the .readout live in /src/base.css. */
 /* The readout uses the colours of the waves: copper for the noise, blue for the anti-noise. */
 .readout dd { min-width: 7ch; text-align: right; }

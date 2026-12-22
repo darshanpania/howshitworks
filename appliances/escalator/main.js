@@ -7,7 +7,7 @@ import { createStoryUI, bindRange, showRange } from '../../src/engine/story-ui.j
 import { sound } from '../../src/engine/sound.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
 import { smooth, ease } from '../../src/engine/motion.js';
-import { box, cylinder, coilGeometry } from '../../src/kit/shapes.js';
+import { box, cylinder, coilGeometry, personGeometry } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
 import { ESCALATOR_STORY } from './story.js';
 import {
@@ -77,7 +77,7 @@ const M = createMaterials({
   sprocket: { color: 0x6c7680, metalness: 0.7, roughness: 0.4 },
   lining: { color: 0xb5392b, roughness: 0.7 },
   dark: 'dark',
-  rider: { color: 0xffffff, roughness: 0.8 },
+  rider: { color: 0xffffff, roughness: 0.8, vertexColors: true },
 }, { pbr: true });
 
 // ---------- Helpers ----------
@@ -455,11 +455,10 @@ const railChain = linkChain(loopTable(beltLoop([XU, YU], 0.18, RAIL_WHEEL, 0.05)
 // out of the focus styling.
 const SPOTS = [-0.23, 0.23];
 const riders = (() => {
-  const body = new THREE.LatheGeometry([[0.001, 0], [0.13, 0], [0.15, 0.5], [0.17, 1.05], [0.15, 1.3], [0.06, 1.38], [0.001, 1.38]].map(([r, y]) => new THREE.Vector2(r, y)), 16);
-  const head = new THREE.SphereGeometry(0.11, 16, 12).translate(0, 1.52, 0);
-  const m = copies(merge([body, head]), M.rider, COUNT * SPOTS.length);
+  const body = personGeometry(1.66).rotateY(Math.PI / 2); // they face the way they travel
+  const m = copies(body, M.rider, COUNT * SPOTS.length);
   m.castShadow = true; m.userData.noContactShadow = true;
-  const tones = [0x8fa3b8, 0xc9a27e, 0x9bb09a, 0xb58f8f, 0xa9a5c4].map(linear);
+  const tones = [0x5b7f9e, 0xc48f5e, 0x6f9674, 0xac6a68, 0x857ca8].map(linear);
   for (let i = 0; i < m.count; i++) m.setColorAt(i, tones[(i * 7 + (i >> 2)) % tones.length]);
   root.add(m);
   return m;

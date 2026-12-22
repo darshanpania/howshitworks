@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js';
 import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js';
 import { onThemeChange } from '../site.js';
+import { lookUniforms } from './look.js';
 
 // The photo studio every appliance stands in: soft-box reflections, a three-light rig,
 // a floor grid that fades into the backdrop, and a soft contact shadow under the model.
@@ -12,72 +13,74 @@ import { onThemeChange } from '../site.js';
 // pool is a soft patch of light on the floor under the model. On the pale paper the floor is
 // already lit; on blueprint navy a black shadow has nothing to darken without it.
 export const PALETTE = {
-  light: { grid: '#8c8474', ghost: '#2c5a8c', rim: '#e0823f', shadow: 0.62, pool: '#ffffff', poolOpacity: 0 },
-  dark: { grid: '#4fb3e6', ghost: '#7cc8f2', rim: '#f39a52', shadow: 1, pool: '#8cc8ff', poolOpacity: 0.24 },
-};
-export const themeUniforms = {
-  ghostTint: { value: new THREE.Color() },
-  rimTint: { value: new THREE.Color() },
+  light: { grid: '#8c8474', ghost: '#2c5a8c', rim: '#e0823f', shadow: 0.62, pool: '#ffffff', poolOpacity: 0, wall: '#efe9df', bounce: '#e9dfcf', glass: 0.45, glow: 0.8, glowCover: 0.85 },
+  dark: { grid: '#4fb3e6', ghost: '#7cc8f2', rim: '#f39a52', shadow: 1, pool: '#8cc8ff', poolOpacity: 0.24, wall: '#31475f', bounce: '#16283c', glass: 0.45, glow: 1.15, glowCover: 0 },
 };
 const themed = new Set();
 let palette = PALETTE.light;
 onThemeChange(theme => {
   palette = PALETTE[theme] ?? PALETTE.light;
-  themeUniforms.ghostTint.value.set(palette.ghost).convertSRGBToLinear();
-  themeUniforms.rimTint.value.set(palette.rim).convertSRGBToLinear().multiplyScalar(1.6);
+  lookUniforms.ghostTint.value.set(palette.ghost).convertSRGBToLinear();
+  lookUniforms.rimTint.value.set(palette.rim).convertSRGBToLinear().multiplyScalar(1.6);
+  lookUniforms.glass.value = palette.glass;
   themed.forEach(fn => fn(palette));
 });
 // Calls fn(palette) now and on every theme change.
 export function onPalette(fn) { themed.add(fn); fn(palette); }
 
-// A studio made of glowing panels: a big soft box overhead, a key strip on one side,
-// a weaker fill on the other and a bright rim behind. Metals pick up long clean highlights.
-export function studioEnvironment(renderer) {
+// A product-photo studio. A pale cove wraps the model, so metal reflects the backdrop it
+// stands on; big soft boxes give long clean highlights, and black flags between them put the
+// dark lines in chrome that make it read as chrome. The room takes the theme's colours.
+export function studioEnvironment(renderer, look = PALETTE.light) {
   const env = new THREE.Scene();
-  const room = new THREE.BoxGeometry(12, 8, 12);
-  const colors = [], pos = room.attributes.position;
+  const wall = new THREE.Color(look.wall).convertSRGBToLinear(), bounce = new THREE.Color(look.bounce).convertSRGBToLinear();
+  const room = new THREE.SphereGeometry(10, 48, 32), colors = [], pos = room.attributes.position, c = new THREE.Color();
+  // A viewer looks down on the model, so its upright faces reflect the floor, not the wall:
+  // the floor runs from bright at the horizon to dark underfoot, and one side is brighter.
   for (let i = 0; i < pos.count; i++) {
-    const t = (pos.getY(i) + 4) / 8; // 0 at the floor, 1 at the ceiling
-    const c = 0.05 + 0.3 * t;
-    colors.push(c, c * 0.98, c * 0.95);
+    const y = pos.getY(i) / 10, side = (pos.getX(i) * -0.8 + pos.getZ(i) * 0.6) / 10; // y: -1 at the floor, 1 overhead
+    const lift = (y < 0 ? THREE.MathUtils.lerp(0.7, 0.13, THREE.MathUtils.smoothstep(-y, 0, 0.75)) : 0.7 - 0.25 * y) * (1 + 0.32 * side);
+    c.copy(bounce).lerp(wall, THREE.MathUtils.smoothstep(y, -0.35, 0.15)).multiplyScalar(lift);
+    colors.push(c.r, c.g, c.b);
   }
   room.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   env.add(new THREE.Mesh(room, new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true })));
-  const panel = (w, h, intensity, [x, y, z], look, tint = 0xffffff) => {
+  const panel = (w, h, intensity, [x, y, z], tint = 0xffffff) => {
     const m = new THREE.MeshBasicMaterial({ color: tint, side: THREE.DoubleSide });
     m.color.multiplyScalar(intensity);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
-    mesh.position.set(x, y, z); mesh.lookAt(...look); env.add(mesh);
+    mesh.position.set(x, y, z); mesh.lookAt(0, 0, 0); env.add(mesh);
   };
-  panel(7, 5, 3.2, [0, 3.9, 0], [0, 0, 0]);                      // overhead soft box
-  panel(2.2, 5, 6, [-5.9, 1.2, 1.5], [0, 0.5, 0], 0xfff1df);     // warm key strip
-  panel(2.5, 4, 1.6, [5.9, 0.8, 2], [0, 0.5, 0], 0xe4ecff);      // cool fill
-  panel(8, 1.4, 7, [0, 2.4, -5.9], [0, 0.5, 0]);                 // rim strip behind
-  panel(4, 1, 2.5, [0, -1.5, 5.9], [0, 0, 0]);                   // low front bounce
+  panel(6, 4.5, 3.4, [0, 6.5, 0.5]);                    // overhead soft box
+  panel(2.2, 13, 2.6, [-6.6, 0.2, 2.6], 0xfff0dc);      // warm key strip, left, down to the floor
+  panel(0.6, 13, 0.03, [-4.9, 0, 4.6]);                 // black flag beside it
+  panel(2.0, 11, 2.0, [6.6, 0, 3.4], 0xe6eeff);         // cool fill, right
+  panel(0.5, 11, 0.03, [5.2, 0, 5.0]);                  // black flag beside it
+  panel(9, 1.6, 5, [0, 3.2, -6.4]);                     // rim strip behind
+  panel(1.2, 10, 2.4, [-5.8, 0, -4.2]); panel(1.2, 10, 2.4, [5.8, 0, -4.2]); // kickers for the side edges
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const texture = pmrem.fromScene(env, 0.035).texture;
+  const texture = pmrem.fromScene(env, 0.02).texture;
   pmrem.dispose();
   return texture;
 }
 
-// Warm key (casts the shadows), cool fill, and a strong rim from behind that lifts
-// silhouettes off the pale backdrop. key is the key light position; extent sizes its shadow box.
+// Warm key (casts the shadows) and a strong rim from behind that lifts silhouettes off the
+// pale backdrop. The cool fill is a soft box in the reflections, which costs nothing per light. key is the key light position; extent sizes its shadow box.
 export function addStudioLights(stage, { key = [5, 8, 5], extent = 6, far = 25, scale = 1, shadowMap = 1024 } = {}) {
   const { scene } = stage;
-  const hemi = new THREE.HemisphereLight(0xfdfaf4, 0x2a3440, 0.3); scene.add(hemi);
-  const keyLight = new THREE.DirectionalLight(0xfff0dc, 1.55);
+  const hemi = new THREE.HemisphereLight(0xfdfaf4, 0x2a3440, 0.22); scene.add(hemi);
+  const keyLight = new THREE.DirectionalLight(0xfff6ea, 1.75);
   keyLight.position.set(...key);
   if (stage.pbr) {
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(shadowMap, shadowMap); keyLight.shadow.bias = -0.0005; keyLight.shadow.normalBias = 0.02 * scale;
     Object.assign(keyLight.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: scale, far });
+    keyLight.shadow.radius = (far - scale) * 0.13 / (2 * extent); // the soft box is about 7.5 degrees wide
   }
   scene.add(keyLight);
-  const fill = new THREE.DirectionalLight(0xdce7ff, 0.35);
-  fill.position.set(-key[0], key[1] * 0.3, key[2]); scene.add(fill);
-  const rim = new THREE.DirectionalLight(0xffffff, 1.1);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.95);
   rim.position.set(-key[0] * 0.6, key[1] * 0.7, -Math.abs(key[2]) * 1.4); scene.add(rim);
-  return { hemi, key: keyLight, fill, rim };
+  return { hemi, key: keyLight, rim };
 }
 
 // A floor grid drawn in a shader: minor lines every cell, major lines every five, and
@@ -181,6 +184,7 @@ export function contactShadow(stage, parent, { size = 10, height = 5, blur = 3, 
     return !!m && (m.blending === THREE.AdditiveBlending || m.opacity < 0.5);
   };
   stage.beforeRender(() => {
+    if (stage.plan && !stage.plan.contact) return;
     hidden.length = 0;
     scene.traverseVisible(o => { if (skip(o)) hidden.push(o); });
     hidden.forEach(o => { o.visible = false; });

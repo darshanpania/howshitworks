@@ -185,7 +185,7 @@ function serpentine(group, x, levels, zNear, zFar, heat, speed) {
 const finPick = n => (Math.abs(n.z) > 0.5 ? ['x', 'y'] : Math.abs(n.x) > 0.5 ? ['z', 'y'] : ['z', 'x']);
 function finPack({ x0, x1, y0, y1, z0, z1 }, tint) {
   const mesh = slab([x0, x1], [y0, y1], [z0, z1], [M.fin, M.fin, M.fin, M.fin, M.plate, M.plate], finPick);
-  mesh.userData.tint = linear(tint);
+  mesh.userData.tint = linear(tint); mesh.userData.noGlow = true;
   return mesh;
 }
 
@@ -522,7 +522,7 @@ const focusStyle = {
     if (u.flow) { material.emissive.copy(u.flow); material.emissiveIntensity = 1.3 * shown.run; return; }
     if (u.screen) { material.emissive.setRGB(1, 1, 1); material.emissiveIntensity = 1; return; }
     material.emissive.copy(glow > 0.001 ? material.color : BLACK).multiplyScalar(glow);
-    if (u.tint) material.emissive.add(glowTint.copy(u.tint).multiplyScalar(0.22 * shown.run));
+    if (u.tint) material.emissive.add(glowTint.copy(u.tint).multiplyScalar(0.12 * shown.run));
     material.emissiveIntensity = 1;
   },
 };

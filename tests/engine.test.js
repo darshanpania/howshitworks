@@ -43,7 +43,9 @@ test('focus gives each mesh its own material and highlights only focused parts',
   applyFocus(['a'], { highlight: 0.3 });
   const [a, b] = [parts.a.meshes[0].material, parts.b.meshes[0].material];
   assert.notEqual(a, shared); assert.notEqual(a, b);
-  assert.equal(a.emissiveIntensity, 0.3);
+  assert.ok(a.emissiveIntensity > 0 && a.emissiveIntensity < 0.3, 'a faint glow');
+  assert.ok(a.userData.xray.rim.value > 0.8, 'and a copper rim');
+  assert.equal(b.userData.xray.rim.value, 0);
   assert.equal(b.emissiveIntensity, 0);
 });
 

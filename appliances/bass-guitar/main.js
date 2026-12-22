@@ -85,8 +85,8 @@ addFloor(stage, 0, { size: 230, cell: 2, opacity: 0.12, center: [-16, 0], height
 const M = createMaterials({
   burst: { color: 0xffffff, roughness: 0.24, map: sunburst() },  // gloss three-tone sunburst
   edge: { color: 0x1a0b06, roughness: 0.28 },                       // the dark rim of the burst
-  maple: { color: 0xb97b3f, roughness: 0.48, envMapIntensity: 0.55 },  // aged maple under amber lacquer
-  rosewood: { color: 0x2e1a10, roughness: 0.66 },
+  maple: { color: 0xb97b3f, userData: { wood: 1 }, roughness: 0.48, envMapIntensity: 0.55 },  // aged maple under amber lacquer
+  rosewood: { color: 0x3a2114, userData: { wood: 1 }, roughness: 0.66 },
   fret: { look: 'steel', color: 0xdfe2e5, roughness: 0.16 },
   pearl: { color: 0xf1ead8, roughness: 0.35 },
   bone: { color: 0xeee6d2, roughness: 0.5 },

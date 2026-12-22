@@ -1,3 +1,4 @@
+:root { --hue: 240; } /* the paper roll behind the model */
 /* Page-specific styles for the speed elevator. Shared layout and the .readout live in /src/base.css. */
 .readout dd { min-width: 9ch; text-align: right; }
 /* The motor's power turns blue while it works as a generator, and the speed turns copper when the governor trips. */

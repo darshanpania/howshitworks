@@ -1,3 +1,4 @@
+:root { --hue: 305; } /* the paper roll behind the model */
 /* Page-specific styles for the top-load washing machine. Shared layout and the .readout live in /src/base.css. */
 .readout.spin dd#r-drive { color: var(--copper); }
 

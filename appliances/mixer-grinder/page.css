@@ -1,3 +1,4 @@
+:root { --hue: 95; } /* the paper roll behind the model */
 /* Page-specific styles for the mixer grinder. Shared layout and the .readout live in /src/base.css. */
 .readout.lifted dd#r-tip { color: var(--muted); }
 

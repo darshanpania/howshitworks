@@ -76,7 +76,7 @@ const M = createMaterials({
   espresso: { color: 0x2b150b, roughness: 0.2 },
   crema: { color: 0xb5753f, roughness: 0.5 },
   glass: { color: 0xeef4f7, metalness: 0, roughness: 0.04 },
-  wood: { color: 0x7a4b2a, roughness: 0.6 },
+  wood: { color: 0x7a4b2a, userData: { wood: 1 }, roughness: 0.6 },
   face: { color: 0xffffff, roughness: 0.45, map: gaugeTexture() },
   needle: { color: 0xc8402a, roughness: 0.4 },
   lamp: { color: 0x5a3018, roughness: 0.3 },

@@ -79,8 +79,8 @@ const M = createMaterials({
   edge: { color: 0x1f0c06, roughness: 0.26 },
   guard: { color: 0xffffff, roughness: 0.56, map: tortoise() }, // tortoiseshell pickguard
   guardPly: { color: 0xece6d8, roughness: 0.5 },
-  maple: { color: 0xc98a3e, roughness: 0.42 },
-  rosewood: { color: 0x3b2216, roughness: 0.62 },
+  maple: { color: 0xc98a3e, userData: { wood: 1 }, roughness: 0.42 },
+  rosewood: { color: 0x452818, userData: { wood: 1 }, roughness: 0.62 },
   pearl: { color: 0xf3efe6, roughness: 0.25 },
   bone: { color: 0xeee6d2, roughness: 0.45 },
   fret: { look: 'steel', color: 0xe2e5e8, roughness: 0.16 },

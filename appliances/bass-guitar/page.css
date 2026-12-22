@@ -1,3 +1,4 @@
+:root { --hue: 110; } /* the paper roll behind the model */
 /* Page-specific styles for the bass guitar. Shared layout and the .readout live in /src/base.css. */
 .readout.live dd#r-v3 { color: var(--copper); }
 .readout dd#r-v1 { min-width: 10ch; text-align: right; }

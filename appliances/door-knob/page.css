@@ -1,3 +1,4 @@
+:root { --hue: 155; } /* the paper roll behind the model */
 /* Page-specific styles for the door knob. Shared layout and the .readout live in /src/base.css. */
 .readout.open dd#r-door { color: var(--copper); }
 

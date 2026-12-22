@@ -29,7 +29,7 @@ const M = createMaterials({
   copper: { color: 0xC4703A, metalness: 0.8, roughness: 0.35 },
   iron: { color: 0x4A525B, metalness: 0.5, roughness: 0.7 },
   alu: 'aluminium',
-  blade: { color: 0x6B4E36, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide },
+  blade: { color: 0x7A5636, metalness: 0, roughness: 0.42, userData: { wood: 2 }, side: THREE.DoubleSide },
   cap: { color: 0x2B3138, metalness: 0.2, roughness: 0.6 },
   cover: { color: 0x8E97A2, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide },
   bearing: { color: 0xD4A64A, metalness: 0.9, roughness: 0.25 },
@@ -111,7 +111,7 @@ const { parts, add, update } = createParts(root, { shadows: true, lively: true }
 }
 // A pressed blade: narrow at the root, widening outward, round at the tip, with a shallow
 // curve across the chord and 6° of twist (steeper near the hub, where the blade moves slower).
-function bladeGeometry({ span = 2.7, root = 0.3, chord = 0.44, camber = 0.024, twist = 6 } = {}) {
+function bladeGeometry({ span = 2.7, root = 0.42, chord = 0.72, camber = 0.05, twist = 6 } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1, 36, 6);
   const p = geo.attributes.position, tip = chord / 2;
   for (let i = 0; i < p.count; i++) {

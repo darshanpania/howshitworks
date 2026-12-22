@@ -7,6 +7,7 @@ export function startLoop(stage, frame) {
   let last = performance.now();
   function tick(now) {
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    stage.govern?.(now);
     stage.resize();
     frame(dt, now);
     stage.render();

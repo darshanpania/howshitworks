@@ -1,31 +1,10 @@
 import * as THREE from 'three';
-import { themeUniforms } from './studio.js';
+import { xray } from './look.js';
+
+export { xray };
 
 const BLACK = new THREE.Color(0x000000);
 
-// X-ray look for parts that step back: as a part fades, its faces go clear and its
-// silhouette edges (where the surface turns away from the camera) keep a blueprint-ink
-// outline. Parts in focus get a warm rim light on the same edges. Both are uniforms,
-// so every material shares one compiled program.
-const XRAY = /* glsl */`
-  float hswFres = 1.0 - abs( dot( normal, geometry.viewDir ) );
-  float hswEdge = pow( hswFres, 2.0 );
-  outgoingLight = mix( outgoingLight, mix( outgoingLight * 0.2 + uGhostTint * 0.18, uGhostTint, hswEdge ), uGhost );
-  diffuseColor.a = mix( diffuseColor.a, clamp( diffuseColor.a * 3.0, 0.0, 1.0 ) * ( 0.025 + 0.85 * hswEdge ), uGhost );
-  outgoingLight += uRimTint * pow( hswFres, 3.5 ) * uRim * 0.8;
-  gl_FragColor = vec4( outgoingLight, diffuseColor.a );`;
-export function xray(material) {
-  if (!material.isMeshStandardMaterial || material.userData.xray) return material;
-  const ghost = { value: 0 }, rim = { value: 0 };
-  material.userData.xray = { ghost, rim };
-  material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { uGhost: ghost, uRim: rim, uGhostTint: themeUniforms.ghostTint, uRimTint: themeUniforms.rimTint });
-    shader.fragmentShader = `uniform float uGhost, uRim;\nuniform vec3 uGhostTint, uRimTint;\n${shader.fragmentShader
-      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', XRAY)}`;
-  };
-  material.customProgramCacheKey = () => 'hsw-xray';
-  return material;
-}
 // How far a part at this opacity has turned to x-ray: solid at 1, fully ghosted by 0.4.
 export const ghostAmount = alpha => Math.min(1, Math.max(0, (0.97 - alpha) / 0.57));
 
@@ -104,6 +83,9 @@ export function createParts(root, { shadows = false, lively = false } = {}) {
         const shown = mesh.userData.alpha ?? target;
         const alpha = fade >= 1 || Math.abs(target - shown) < 0.004 ? target : shown + (target - shown) * fade;
         mesh.userData.alpha = alpha;
+        // A part drawn as glass throws no shadow.
+        mesh.userData.casts ??= mesh.castShadow;
+        if (mesh.userData.casts) mesh.castShadow = alpha > 0.5;
         const glowTarget = hot ? highlight * pulse : 0;
         const glow = fade >= 1 || mesh.userData.glow === undefined ? glowTarget : mesh.userData.glow + (glowTarget - mesh.userData.glow) * fade;
         mesh.userData.glow = glow;
@@ -114,6 +96,8 @@ export function createParts(root, { shadows = false, lively = false } = {}) {
           if (material.userData.xray) { material.userData.xray.ghost.value = ghost; material.userData.xray.rim.value = rim; }
           if (decorate) decorate(material, { name, mesh, hot });
           else if (material.emissive) { material.emissive.copy(glow > 0.001 ? material.color : BLACK); material.emissiveIntensity = glow; }
+          // Self-lit focus flattens a part's shading, so most of it goes to the rim light instead.
+          if (hot && material.emissive && material.emissiveIntensity <= 0.3) material.emissiveIntensity *= 0.35;
         });
       });
     });

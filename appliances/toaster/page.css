@@ -1,3 +1,4 @@
+:root { --hue: 78; } /* the paper roll behind the model */
 /* Page-specific styles for the toaster. Shared layout lives in /src/base.css. */
 
 /* The landing card title grows into this title (cross-document view transition). */

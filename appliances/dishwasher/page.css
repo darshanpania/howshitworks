@@ -1,3 +1,4 @@
+:root { --hue: 210; } /* the paper roll behind the model */
 /* Page-specific styles for the dishwasher. Shared layout and the .readout live in /src/base.css. */
 .readout.hot dd#r-temp { color: var(--copper); }
 
