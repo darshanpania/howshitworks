@@ -31,7 +31,7 @@ This is a static Vite site that uses Three.js to explain the internals of everyd
 - `createStoryUI` keeps `?step=N` in the address (the share menu copies it), and handles the keys: arrows, Space, E, R (reset the view) and 1 to 9.
 - The landing-page hero (`src/hero.js`) is the open-cube logo in 3D. It loads after first paint, and the flat logo stays in place without WebGL.
 - The theme toggle, share menu and sound button live in `src/site.js`; `createStoryUI` mounts them on appliance pages. Build sounds with `src/engine/sound.js` (synthesised Web Audio, no audio files) and trigger them from the frame loop on state edges.
-- Landing-page thumbnails are 16:10 WebP renders (800 and 1280 wide, light and dark) of the full-width stage with the UI hidden, including the studio backdrop. Open a page with `?capture` to skip the intro, hide the callouts and expose `window.__hswState`, `__hswCam` and `__hswScene` for framing a shot. Clear `__hswState.focus` so only cutaway parts show as x-ray.
+- Landing-page thumbnails are 16:11 WebP renders of the full-width stage with the UI hidden, including the studio backdrop: the whole machine at 800 and 1280 wide (`<slug>-800.webp`, `<slug>-dark-800.webp`), and the same view opened up at 880 wide (`<slug>-xray-880.webp`, `<slug>-dark-xray-880.webp`), which the card shows on hover. Give the card the page's `--hue`. Cards with the class `wide` take two columns; when the number of cards changes, move them so that no row has a gap. Open a page with `?capture` to skip the intro, hide the callouts and expose `window.__hswState`, `__hswCam` and `__hswScene` for framing a shot. Clear `__hswState.focus` so only cutaway parts show as x-ray.
 - Before committing, run `npm run build` and resolve build errors.
 
 ## Deployment

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { CATALOG } from '../src/catalog.js';
 
 test('landing page lists the upcoming appliances as coming soon', () => {
@@ -27,4 +27,17 @@ test('every live appliance has one closed card in the collection, in catalog ord
   const count = String(CATALOG.length).padStart(2, '0');
   assert.match(landing, new RegExp(`The collection <span class="count">${count}</span>`));
   assert.match(landing, new RegExp(`<dt>Appliances</dt><dd>${count}</dd>`));
+});
+
+test('every card has its photos and a hue that matches its page', () => {
+  const page = readFileSync('index.html', 'utf8');
+  const cards = [...page.matchAll(/<a class="card[^"]*" style="--hue: (\d+)" href="\/appliances\/([a-z-]+)">(.*?)<\/a>/gs)];
+  assert.equal(cards.length, [...page.matchAll(/<a class="card/g)].length);
+  for (const [, hue, slug, body] of cards) {
+    assert.match(readFileSync(`appliances/${slug}/page.css`, 'utf8'), new RegExp(`--hue: ${hue};`), `${slug} hue`);
+    for (const name of ['800', '1280', 'dark-800', 'dark-1280', 'xray-880', 'dark-xray-880']) {
+      assert.ok(body.includes(`/thumbs/${slug}-${name}.webp`), `${slug} card shows ${name}`);
+      assert.ok(existsSync(`public/thumbs/${slug}-${name}.webp`), `${slug}-${name}.webp is missing`);
+    }
+  }
 });
