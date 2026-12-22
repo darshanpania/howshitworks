@@ -1,3 +1,4 @@
+:root { --hue: 290; } /* the paper roll behind the model */
 /* Page-specific styles for the concert speaker. Shared layout and the .readout live in /src/base.css. */
 /* The driver's name takes its band's colour, the same as the signal dots on the cable. */
 .readout dd#r-driver { min-width: 19ch; text-align: right; }

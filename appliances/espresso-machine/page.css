@@ -1,3 +1,4 @@
+:root { --hue: 50; } /* the paper roll behind the model */
 /* Page-specific styles for the espresso machine. Shared layout and the .readout live in /src/base.css. */
 .readout.brewing dd#r-pressure { color: var(--copper); }
 .control output#grind-out { min-width: 11ch; }

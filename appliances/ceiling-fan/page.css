@@ -1,3 +1,4 @@
+:root { --hue: 225; } /* the paper roll behind the model */
 /* Page-specific styles for the ceiling fan. Shared layout lives in /src/base.css. */
 
 /* The landing card title grows into this title (cross-document view transition). */

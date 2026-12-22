@@ -1,3 +1,4 @@
+:root { --hue: 130; } /* the paper roll behind the model */
 /* Page-specific styles for HVAC. Shared layout and the .readout live in /src/base.css. */
 .readout.heating dd#r-system { color: var(--copper); }
 .readout.cooling dd#r-system { color: var(--blueprint); }

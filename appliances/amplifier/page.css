@@ -1,3 +1,4 @@
+:root { --hue: 325; } /* the paper roll behind the model */
 /* Page-specific styles for the amplifier. Shared layout and the .readout live in /src/base.css. */
 .readout.hot dd#r-level { color: var(--copper); }
 .readout dd#r-probe { min-width: 12ch; text-align: right; }

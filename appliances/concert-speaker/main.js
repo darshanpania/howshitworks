@@ -8,7 +8,7 @@ import { sound } from '../../src/engine/sound.js';
 import { onThemeChange } from '../../src/site.js';
 import { startLoop, reducedMotion as reduced } from '../../src/engine/loop.js';
 import { life } from '../../src/engine/motion.js';
-import { box, cylinder, lathe, roundedRect } from '../../src/kit/shapes.js';
+import { box, cylinder, lathe, roundedRect, personGeometry } from '../../src/kit/shapes.js';
 import { createMaterials, linear } from '../../src/kit/materials.js';
 import { softDot, createParticles } from '../../src/kit/effects.js';
 import { SPEAKER_STORY } from './story.js';
@@ -97,7 +97,7 @@ const M = createMaterials({
   motorBody: { color: 0x283442, metalness: 0.35, roughness: 0.5 },
   case: { color: 0x1b1d21, roughness: 0.7 },
   face: { color: 0x2a2e34, metalness: 0.5, roughness: 0.4 },
-  person: { color: 0xffffff, roughness: 0.75 },
+  person: { color: 0xffffff, roughness: 0.75, vertexColors: true },
 }, { pbr: true });
 
 // The grille: perforated steel, a hole every 6 mm, over black foam.
@@ -552,11 +552,11 @@ function buildCable(poses, bench = 0) {
 // shows the level they hear in the last step.
 const people = [];
 {
-  const body = new THREE.LatheGeometry([[0, 0], [1.5, 0], [1.75, 1], [1.95, 8], [2.15, 12.2], [1.7, 13.6], [0.75, 14.1], [0.8, 14.7], [1.1, 15.6], [1.0, 16.6], [0.45, 17], [0, 17.05]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
+  const body = personGeometry(17.05, { detail: 7 });
   let seed = 7;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let z = HANG.front * U; z <= HANG.back * U; z += 12) for (let x = -95; x <= 95; x += 12) {
-    people.push({ x: x + (rand() - 0.5) * 7, z: z + (rand() - 0.5) * 7, s: 0.9 + rand() * 0.18, turn: rand() * 6.28 });
+    people.push({ x: x + (rand() - 0.5) * 7, z: z + (rand() - 0.5) * 7, s: 0.9 + rand() * 0.18, turn: Math.PI + (rand() - 0.5) * 0.9 });
   }
   const mesh = new THREE.InstancedMesh(body, M.person, people.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), base = linear(0x737d88);

@@ -95,12 +95,27 @@ input[type=range]::-moz-range-thumb {
 input[type=range]:active::-webkit-slider-thumb { transform: scale(1.1); }
 
 /* ---------- Appliance page: 3D stage + story panel ---------- */
+/* Each appliance stands on its own coloured paper roll. --hue comes from the page (catalog.js);
+   the lightness and strength are shared, so the set stays one family in both themes. */
+:root {
+  --hue: 80; --tint: .024;
+  --set-wall: oklch(.885 calc(var(--tint) * 1.25) var(--hue)); --set-mid: oklch(.945 calc(var(--tint) * .7) var(--hue));
+  --set-floor: oklch(.86 calc(var(--tint) * 1.5) var(--hue)); --set-glow: oklch(.99 calc(var(--tint) * .25) var(--hue) / .95);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --set-wall: oklch(.17 .03 250); --set-mid: oklch(.25 .05 250); --set-floor: oklch(.14 .025 250); --set-glow: color-mix(in oklab, oklch(.44 .075 248), oklch(.5 calc(var(--tint) * 3) var(--hue)) 35%);
+} }
+:root[data-theme="dark"] {
+  --set-wall: oklch(.17 .03 250); --set-mid: oklch(.25 .05 250); --set-floor: oklch(.14 .025 250); --set-glow: color-mix(in oklab, oklch(.44 .075 248), oklch(.5 calc(var(--tint) * 3) var(--hue)) 35%);
+}
 .app { display: grid; grid-template-columns: 1fr 360px; height: 100%; min-height: 560px; }
 .stage {
   position: relative; overflow: hidden;
   /* A photo-studio sweep: bright where the model stands, darker at the edges, with fine grain.
      The canvas is transparent, so the backdrop shows around the model and never over it. */
-  background: var(--grain), radial-gradient(115% 85% at 50% 42%, var(--stage-hi) 0%, var(--bg) 52%, var(--stage-lo) 100%);
+  background:
+    radial-gradient(60% 46% at 50% 50%, var(--set-glow), transparent 100%),
+    linear-gradient(to bottom, var(--set-wall) 0%, var(--set-mid) 46%, var(--set-floor) 100%);
 }
 .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .stage > .brand, .stage > .hud { z-index: 2; }

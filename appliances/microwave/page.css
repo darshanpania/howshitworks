@@ -1,3 +1,4 @@
+:root { --hue: 285; } /* the paper roll behind the model */
 /* Page-specific styles for the microwave. Shared layout and the .readout live in /src/base.css. */
 .readout.on dd#r-magnetron { color: var(--copper); }
 

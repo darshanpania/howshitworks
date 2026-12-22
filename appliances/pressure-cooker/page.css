@@ -1,3 +1,4 @@
+:root { --hue: 195; } /* the paper roll behind the model */
 /* Page-specific styles for the pressure cooker. Shared layout and the .readout live in /src/base.css. */
 .readout.hot dd#r-pressure, .readout.hot dd#r-boil { color: var(--copper); }
 

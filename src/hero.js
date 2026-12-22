@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { studioEnvironment, addStudioLights, gridFloor, contactShadow } from './engine/studio.js';
+import { studioEnvironment, addStudioLights, gridFloor, contactShadow, onPalette } from './engine/studio.js';
+import { addLook } from './engine/look.js';
+import { framePlan } from './engine/frame.js';
+import { governPixels } from './engine/quality.js';
 import { reducedMotion } from './engine/loop.js';
 import { springGeometry } from './kit/shapes.js';
 import { track } from './analytics.js';
@@ -35,23 +38,26 @@ function gearGeometry(r, teeth, thick) {
 
 export function mountHero(canvas, { labels: labelHost = null, toggle = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
+  const govern = governPixels(renderer);
   renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.CustomToneMapping;
+  renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
-  scene.environment = studioEnvironment(renderer);
+  onPalette(p => { scene.environment = studioEnvironment(renderer, p); });
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-  const before = [];
+  renderer.shadowMap.autoUpdate = false; // framePlan says when
+  const before = [], plan = framePlan(scene, camera);
   const stage = { renderer, scene, camera, pbr: true, beforeRender: fn => before.push(fn) };
+  const look = addLook(stage, { extent: 10.4 });
+  onPalette(p => { look.glow.uCover.value = p.glowCover; look.glow.uAmount.value = p.glow; });
   addStudioLights(stage, { key: [-4, 8, 6], extent: 4, far: 20 });
 
   // ---------- Materials ----------
-  const enamel = hex => new THREE.MeshPhysicalMaterial({ color: pbrColor(hex), roughness: 0.5, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.3, envMapIntensity: 0.55 });
+  const sheet = hex => new THREE.MeshStandardMaterial({ color: pbrColor(hex), roughness: 0.42, metalness: 0.72 }); // spun copper sheet
   const M = {
-    top: enamel(0xcf7f47), left: enamel(0xc4703a), right: enamel(0xd98b52), back: enamel(0xb86a38),
+    top: sheet(0xe08f55), left: sheet(0xd07c42), right: sheet(0xdc8a50), back: sheet(0xc4703a),
     base: new THREE.MeshStandardMaterial({ color: pbrColor(0x2b2621), roughness: 0.6, metalness: 0.2 }),
     brass: new THREE.MeshStandardMaterial({ color: pbrColor(0xd6a44a), roughness: 0.28, metalness: 0.9 }),
     steel: new THREE.MeshStandardMaterial({ color: pbrColor(0xd4d9de), roughness: 0.22, metalness: 0.9 }),
@@ -176,7 +182,7 @@ export function mountHero(canvas, { labels: labelHost = null, toggle = null } = 
   let spin = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - clock.last) / 1000); clock.last = now; clock.t += dt;
-    resize();
+    govern(now); resize();
     // How open the box wants to be: shut at first, then open with a slow breath,
     // a little wider under the mouse, and closing as the hero scrolls away.
     const started = now > openedAt;
@@ -213,8 +219,10 @@ export function mountHero(canvas, { labels: labelHost = null, toggle = null } = 
       view.target.z + view.r * Math.sin(phi) * Math.cos(theta));
     camera.lookAt(view.target);
     scene.updateMatrixWorld();
+    stage.plan = plan();
     before.forEach(fn => fn());
     renderer.render(scene, camera);
+    look.after();
     placeNotes(Math.min(pLid.amount, pGears.amount));
   }
 

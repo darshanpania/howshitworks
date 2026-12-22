@@ -51,7 +51,7 @@ function stripes(count, { vertical = true, light = '#ffffff', dark = '#7e868f', 
 
 // ---------- Materials ----------
 const M = createMaterials({
-  floor: { color: 0xb3845a, roughness: 0.6 },
+  floor: { color: 0xb3845a, roughness: 0.5, userData: { wood: 2 } },
   slab: { color: 0xb5afa4, roughness: 0.95 },
   wall: { color: 0xece8e0, roughness: 0.92 },
   cap: { color: 0x2b3138, roughness: 0.7 },
@@ -60,7 +60,7 @@ const M = createMaterials({
   glass: { color: 0xbfd9ea, roughness: 0.05 },
   sofa: { color: 0x7d8c70, roughness: 0.95 },
   rug: { color: 0x5d7896, roughness: 1 },
-  wood: { color: 0x8b6a4c, roughness: 0.7 },
+  wood: { color: 0x8b6a4c, userData: { wood: 1 }, roughness: 0.7 },
   linen: { color: 0xf1eee7, roughness: 0.9 },
   blanket: { color: 0x6f87a8, roughness: 0.95 },
   duct: { color: 0xaab2bb, metalness: 0.75, roughness: 0.32 },

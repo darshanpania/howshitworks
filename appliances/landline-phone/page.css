@@ -1,3 +1,4 @@
+:root { --hue: 185; } /* the paper roll behind the model */
 /* Page-specific styles for the landline phone. Shared layout and the .readout live in /src/base.css. */
 .readout.live dd#r-amps { color: var(--copper); }
 .readout dd#r-exchange { min-width: 11ch; text-align: right; }

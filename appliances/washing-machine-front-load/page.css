@@ -1,3 +1,4 @@
+:root { --hue: 245; } /* the paper roll behind the model */
 /* Page-specific styles for the front-load washer. Shared layout and the .readout live in /src/base.css. */
 /* Copper once the wall pushes harder than gravity: the clothes stay flat on it. */
 .readout.pinned dd#r-force { color: var(--copper); }

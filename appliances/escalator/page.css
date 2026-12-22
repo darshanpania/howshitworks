@@ -1,3 +1,4 @@
+:root { --hue: 160; } /* the paper roll behind the model */
 /* Page-specific styles for the escalator. Shared layout and the .readout live in /src/base.css. */
 .readout dd { min-width: 9ch; text-align: right; }
 .readout dd#r-motor { color: var(--copper); }

@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { trackOnce } from '../analytics.js';
 import { reducedMotion } from './loop.js';
 import { damp } from './motion.js';
-import { studioEnvironment, gridFloor, contactShadow } from './studio.js';
+import { studioEnvironment, gridFloor, contactShadow, onPalette } from './studio.js';
+import { addLook } from './look.js';
+import { framePlan } from './frame.js';
+import { governPixels } from './quality.js';
 
 export { addStudioLights } from './studio.js';
 
@@ -17,11 +20,11 @@ export function createStage(canvas, {
   const scene = new THREE.Scene();
   if (pbr) {
     renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = THREE.CustomToneMapping; // PBR Neutral, see look.js
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMappingExposure = 1.05;
-    scene.environment = studioEnvironment(renderer);
+    renderer.toneMappingExposure = 0.92;
+    onPalette(p => { scene.environment = studioEnvironment(renderer, p); });
   }
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 100);
   const cam = {
@@ -90,6 +93,7 @@ export function createStage(canvas, {
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     }
   }
+  let look = null, plan = null;
   // Hooks: extra passes before the frame (contact shadows) and overlays after it (callouts).
   const before = [], after = [];
   function render() {
@@ -106,15 +110,24 @@ export function createStage(canvas, {
       cam.target.z + r * Math.sin(phi) * Math.cos(theta));
     camera.lookAt(cam.target);
     scene.updateMatrixWorld();
+    stage.plan = plan?.();
     before.forEach(fn => fn());
     renderer.render(scene, camera);
+    look?.after();
     after.forEach(fn => fn());
   }
-  return {
+  const stage = {
+    govern: capture ? null : governPixels(renderer),
     renderer, scene, camera, cam, zoom, resize, render, pbr, intro, capture,
     flyTo, get flying() { return !!fly; },
     beforeRender: fn => before.push(fn), afterRender: fn => after.push(fn),
   };
+  if (pbr) {
+    renderer.shadowMap.autoUpdate = false; // framePlan says when
+    plan = framePlan(scene, camera, { always: capture });
+    look = addLook(stage, { extent: cam.r }); onPalette(p => { look.glow.uCover.value = p.glowCover; look.glow.uAmount.value = p.glow; });
+  }
+  return stage;
 }
 
 // One-finger or mouse drag orbits; two-finger pinch or the wheel zooms.
@@ -155,7 +168,7 @@ export function addFloor(stage, y, {
   const floor = new THREE.Group(); floor.position.y = y; stage.scene.add(floor);
   floor.add(gridFloor(size, { cell, opacity, center }));
   if (shadow) {
-    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.ShadowMaterial({ opacity: 0.07 }));
+    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.ShadowMaterial({ opacity: 0.2 }));
     catcher.rotation.x = -Math.PI / 2; catcher.position.set(center[0], 0.001, center[1]); catcher.receiveShadow = true;
     catcher.userData.noContactShadow = true;
     floor.add(catcher);

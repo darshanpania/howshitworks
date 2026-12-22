@@ -1,3 +1,4 @@
+:root { --hue: 35; } /* the paper roll behind the model */
 /* Page-specific styles for the smoke detector. Shared layout and the .readout live in /src/base.css. */
 .readout dd { min-width: 8ch; text-align: right; }
 .readout dd#r-sensor { color: var(--blueprint); }

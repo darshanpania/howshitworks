@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const v3 = p => (p && p.isVector3 ? p : new THREE.Vector3(...(p || [0, 0, 0])));
@@ -61,4 +62,35 @@ export function springGeometry(length, { turns = 7, radius = 0.16, wire = 0.035 
   const geo = coilGeometry({ length, turns, radius, wire, segmentsPerTurn: 24 });
   geo.translate(0, length / 2, 0);
   return geo;
+}
+
+// A standing person, `height` tall, feet at y = 0, facing +z. Plain like an architect's scale
+// figure, but with shoulders, arms, legs and shoes. Vertex colours shade the trousers and shoes,
+// so one instance colour tints the whole figure: use a material with vertexColors.
+export function personGeometry(height = 1.72, { detail = 12 } = {}) {
+  const geos = [];
+  const limb = (r0, r1, from, to, shade, squash = 1) => {
+    const a = v3(from), b = v3(to), len = a.distanceTo(b), n = 4, pts = [];
+    for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2; pts.push([Math.sin(t) * r0, -Math.cos(t) * r0]); }
+    for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2; pts.push([Math.cos(t) * r1, len + Math.sin(t) * r1]); }
+    const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)), detail);
+    g.scale(1, 1, squash);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())));
+    g.translate(a.x, a.y, a.z);
+    const c = new Float32Array(g.attributes.position.count * 3).fill(shade);
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); geos.push(g);
+  };
+  [-1, 1].forEach(s => {
+    limb(0.052, 0.078, [s * 0.09, 0.09, 0], [s * 0.085, 0.84, 0], 0.42);              // leg
+    limb(0.045, 0.036, [s * 0.09, 0.045, -0.02], [s * 0.1, 0.035, 0.13], 0.2);        // shoe
+    limb(0.05, 0.042, [s * 0.205, 1.38, 0], [s * 0.25, 1.1, -0.02], 0.92);            // upper arm
+    limb(0.041, 0.032, [s * 0.25, 1.1, -0.02], [s * 0.235, 0.84, 0.07], 0.92);        // forearm
+  });
+  limb(0.14, 0.15, [0, 0.93, 0], [0, 1.27, 0], 1, 0.66);                              // torso
+  limb(0.075, 0.075, [-0.14, 1.37, 0], [0.14, 1.37, 0], 1);                           // shoulders
+  limb(0.05, 0.045, [0, 1.42, 0], [0, 1.5, 0.005], 1.25);                             // neck
+  limb(0.082, 0.094, [0, 1.555, 0.012], [0, 1.62, 0], 1.25);                          // head
+  const g = BufferGeometryUtils.mergeBufferGeometries(geos);
+  g.scale(height / 1.715, height / 1.715, height / 1.715);
+  return g;
 }

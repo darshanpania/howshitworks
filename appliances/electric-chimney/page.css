@@ -1,3 +1,4 @@
+:root { --hue: 60; } /* the paper roll behind the model */
 /* Page-specific styles for the electric chimney. Shared layout and the .readout live in /src/base.css. */
 .readout.oily dd#r-filters { color: var(--copper); }
 

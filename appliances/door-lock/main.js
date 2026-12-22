@@ -35,7 +35,7 @@ const M = createMaterials({
   keyMetal: { color: 0xcfc8b2, metalness: 0.85, roughness: 0.3 },
   steel: 'steel', iron: 'iron', dark: 'dark',
   spring: { color: 0x7f9bb3, metalness: 0.8, roughness: 0.3 },
-  jamb: { color: 0xb88a5e, roughness: 0.75 },
+  jamb: { color: 0xb88a5e, roughness: 0.62, userData: { wood: 1 } },
 }, { pbr: true });
 
 // ---------- Helpers ----------
